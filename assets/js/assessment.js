@@ -1,1077 +1,666 @@
 /* ============================================================
-   ISZ Security Assessment Platform
-   Ice Station Zebra LLC — Physical Security & AI Governance
+   Reed Group Physical Security Assessment Platform — v5
+   Phase-based zone-walk methodology
    ============================================================ */
 
 const AssessmentApp = {
-  // ── State ──────────────────────────────────────────────────
   state: {
     currentStep: 'setup',
-    projectInfo: {},
-    selectedModules: [],
-    currentModuleIndex: 0,
+    siteInfo: {},
+    programMaturity: 1,
+    selectedPhases: [],
+    currentPhaseIndex: 0,
     currentItemIndex: 0,
     findings: {},
+    evidenceLog: [],
+    tailgatingLog: [],
     startedAt: null
   },
 
-  STORAGE_KEY: 'isz_assessment_state',
+  STORAGE_KEY: 'isz_assessment_v5',
 
-  // ── Module Definitions ─────────────────────────────────────
-  modules: [
+  phases: [
     {
-      id: 'perimeter',
-      name: 'Perimeter Security',
-      description: 'Evaluate the physical boundary protections of the facility including fencing, barriers, and natural surveillance.',
+      id: 'phase0',
+      num: 0,
+      name: 'Desk Review',
+      scored: false,
+      weight: 0,
+      description: 'Pre-visit document review and scope confirmation.',
       items: [
-        {
-          id: 'perimeter_fencing',
-          name: 'Fencing & Physical Barriers',
-          description: 'Condition, height, and adequacy of perimeter fencing, walls, or natural barriers.',
-          solutions: ['Install or upgrade to 8ft+ anti-climb fencing', 'Add barbed wire or razor ribbon topping', 'Repair gaps, damaged sections, or undermined areas', 'Install anti-vehicle bollards at key points']
-        },
-        {
-          id: 'perimeter_gates',
-          name: 'Gates & Vehicle Entry Points',
-          description: 'Security of vehicular and pedestrian gates, including control mechanisms and monitoring.',
-          solutions: ['Install automated gate operators with access control', 'Add vehicle barriers or tire shredders', 'Deploy intercom and camera at gate positions', 'Implement visitor vehicle screening procedures']
-        },
-        {
-          id: 'perimeter_landscaping',
-          name: 'Natural Surveillance & Landscaping',
-          description: 'Vegetation management and terrain features that affect security sight lines.',
-          solutions: ['Trim vegetation to maintain clear sight lines', 'Apply CPTED (Crime Prevention Through Environmental Design) principles', 'Remove concealment opportunities near buildings', 'Install ground cover that deters foot traffic in restricted areas']
-        },
-        {
-          id: 'perimeter_signage',
-          name: 'Signage & Boundary Markers',
-          description: 'Presence and condition of no-trespassing signs, property markers, and warning signage.',
-          solutions: ['Install compliant no-trespassing signage at all entry points', 'Post warning signs for surveillance and security measures', 'Mark restricted areas clearly', 'Ensure signage meets local legal requirements']
-        },
-        {
-          id: 'perimeter_lighting',
-          name: 'Perimeter Lighting',
-          description: 'Adequacy of lighting along the perimeter, including coverage gaps and light levels.',
-          solutions: ['Install continuous perimeter lighting at 5+ foot-candles', 'Add motion-activated lighting in vulnerable areas', 'Eliminate dark spots and shadow zones', 'Implement timer and photocell controls for reliability']
-        },
-        {
-          id: 'perimeter_drainage',
-          name: 'Drainage & Underground Access',
-          description: 'Security of storm drains, culverts, tunnels, and underground utility passages that cross the perimeter.',
-          solutions: ['Install security grates on all drainage culverts larger than 8 inches', 'Deploy tamper sensors on utility tunnel access points', 'Conduct periodic inspections of underground crossings', 'Map all subsurface perimeter penetrations']
-        },
-        {
-          id: 'perimeter_standoff',
-          name: 'Standoff Distance & Setback',
-          description: 'Adequacy of standoff distance between the perimeter and protected structures to mitigate blast and vehicle threats.',
-          solutions: ['Maximize standoff distance through landscape and barrier design', 'Install jersey barriers or planters to enforce vehicle setback', 'Apply blast-mitigation glazing on perimeter-facing windows', 'Conduct blast vulnerability analysis for critical buildings']
-        },
-        {
-          id: 'perimeter_cctv',
-          name: 'Perimeter CCTV Coverage',
-          description: 'Dedicated camera coverage of the perimeter fence line, gates, and approach routes.',
-          solutions: ['Install cameras covering 100% of the fence line', 'Deploy thermal or IR cameras for nighttime perimeter monitoring', 'Integrate perimeter cameras with video analytics for intrusion alerts', 'Ensure cameras overlap fields of view to eliminate blind spots']
-        },
-        {
-          id: 'perimeter_ids',
-          name: 'Perimeter Intrusion Detection',
-          description: 'Electronic detection systems on or along the perimeter such as fence sensors, buried cable, or microwave beams.',
-          solutions: ['Install fence-mounted vibration or taut-wire sensors', 'Deploy buried seismic or fiber-optic cable detection', 'Implement microwave or IR beam barriers at vulnerable segments', 'Integrate perimeter IDS with CCTV for alarm verification']
-        },
-        {
-          id: 'perimeter_adjacent',
-          name: 'Adjacent Property & Threat Environment',
-          description: 'Assessment of neighboring land use, shared boundaries, and external threat vectors that affect perimeter risk.',
-          solutions: ['Conduct neighborhood threat assessment and crime analysis', 'Coordinate security measures with adjacent property owners', 'Monitor changes in neighboring land use or construction', 'Establish liaison with local law enforcement for area intelligence']
-        }
+        { id: '0.1', name: 'Sampling scope and methodology safeguards confirmed', category: 'Scope' },
+        { id: '0.2', name: 'Maturity pre-screen with site contact', category: 'Scope' },
+        { id: '0.3', name: 'Floor plans, site maps, camera maps, access configs requested and reviewed', category: 'Documents' },
+        { id: '0.4', name: 'Incident history and prior assessments reviewed', category: 'Documents' },
+        { id: '0.5', name: 'Critical areas pre-identified for Phase 5', category: 'Scope' },
+        { id: '0.6', name: 'Jurisdiction check (data protection, CCTV, photo consent)', category: 'Compliance' },
+        { id: '0.7', name: 'Weighting method confirmed identical across sites', category: 'Scope' },
+        { id: '0.8', name: 'Protected assets named by site contact', category: 'Scope', tag: 'v5' },
+        { id: '0.9', name: 'Confidentiality and IP agreement templates requested', category: 'Documents', tag: 'v5' }
+      ],
+      statusOptions: ['Complete', 'Pending', 'None exists', 'N/A']
+    },
+    {
+      id: 'phase1',
+      num: 1,
+      name: 'Perimeter Walk',
+      scored: true,
+      weight: 20,
+      description: 'Daylight pass of the property line, dark zones and blind spots.',
+      items: [
+        { id: '1.1', name: 'Fence / wall condition', category: 'Physical Barriers', guide: { low: 'No barrier or barrier failed', mid: 'Partial, gaps or damage', high: 'Intact, maintained, fit for risk' } },
+        { id: '1.2', name: 'Climbable features near the barrier', category: 'Physical Barriers / CPTED', guide: { low: 'Multiple assist points unmitigated', mid: 'Some addressed, some remain', high: 'All identified and mitigated' } },
+        { id: '1.3', name: 'Natural barriers and topography', category: 'Physical Barriers / CPTED', guide: { low: 'Terrain aids approach, no mitigation', mid: 'Some natural defense, inconsistent', high: 'Terrain leveraged effectively' } },
+        { id: '1.4', name: 'Vehicle gates', category: 'Site Hardening', guide: { low: 'Open or no gate', mid: 'Gate exists, inconsistent use', high: 'Controlled, monitored, enforced' } },
+        { id: '1.5', name: 'Vehicle barriers and standoff', category: 'Site Hardening', guide: { low: 'No vehicle standoff measures', mid: 'Partial barriers or inadequate setback', high: 'Engineered standoff, rated barriers' } },
+        { id: '1.6', name: 'Parking areas', category: 'Site Hardening / CPTED', guide: { low: 'Uncontrolled, no separation', mid: 'Some controls, poorly enforced', high: 'Zoned, monitored, well-lit' } },
+        { id: '1.7', name: 'Sightlines and landscaping', category: 'CPTED', guide: { low: 'Major concealment, no maintenance', mid: 'Mixed, some trimming needed', high: 'Clear sightlines, CPTED applied' } },
+        { id: '1.8', name: 'Perimeter lighting', category: 'Security Lighting', guide: { low: 'Dark zones, no coverage', mid: 'Partial, gaps or failed fixtures', high: 'Uniform, overlapping, maintained' } },
+        { id: '1.9', name: 'Perimeter camera coverage', category: 'Video Surveillance', guide: { low: 'No cameras or non-functional', mid: 'Partial coverage, blind spots', high: 'Full perimeter coverage, functional' } },
+        { id: '1.10', name: 'Signage', category: 'Deterrence / Legal', guide: { low: 'No security signage', mid: 'Some signs, incomplete', high: 'Compliant signage at all points' } },
+        { id: '1.11', name: 'Exterior roof access and utility points', category: 'Physical Barriers / Resilience', guide: { low: 'Accessible, unsecured', mid: 'Some secured, others not', high: 'All locked, alarmed, monitored' } },
+        { id: '1.12', name: 'Adjacent property and external risk', category: 'Risk Identification', guide: { low: 'Unassessed or high-risk adjacency', mid: 'Known risks, partial mitigation', high: 'Assessed, mitigated, monitored' } }
       ]
     },
     {
-      id: 'access_control',
-      name: 'Access Control',
-      description: 'Assess the systems and procedures controlling who enters the facility and how access is managed.',
+      id: 'phase2',
+      num: 2,
+      name: 'Entry Points',
+      scored: true,
+      weight: 20,
+      description: 'Main entrance outward to every door, visitor and vendor flow.',
       items: [
-        {
-          id: 'ac_entry_points',
-          name: 'Entry & Exit Points',
-          description: 'Number, location, and security of all building entry and exit points.',
-          solutions: ['Reduce the number of active entry points', 'Install mantraps or security vestibules at main entries', 'Deploy turnstiles or speed gates', 'Ensure all doors have proper closing and locking hardware']
-        },
-        {
-          id: 'ac_electronic',
-          name: 'Electronic Access Systems',
-          description: 'Card readers, biometrics, keypads, and credential management systems.',
-          solutions: ['Upgrade to encrypted smart card or mobile credentials', 'Deploy multi-factor authentication for sensitive areas', 'Implement anti-passback and anti-tailgating controls', 'Ensure all readers have tamper detection']
-        },
-        {
-          id: 'ac_key_management',
-          name: 'Key Management',
-          description: 'Physical key control, distribution tracking, and lock hardware condition.',
-          solutions: ['Implement a documented key control program', 'Install restricted keyway or high-security lock cylinders', 'Deploy electronic key cabinets with audit trails', 'Conduct regular key audits and rekey as needed']
-        },
-        {
-          id: 'ac_visitor',
-          name: 'Visitor Management',
-          description: 'Procedures for screening, registering, badging, and escorting visitors.',
-          solutions: ['Implement a visitor management system with photo badges', 'Require government-issued ID verification', 'Enforce escort policies for all non-badged visitors', 'Maintain digital visitor logs with search capability']
-        },
-        {
-          id: 'ac_loading',
-          name: 'Loading Docks & Service Entries',
-          description: 'Security of shipping/receiving areas, service entrances, and utility access points.',
-          solutions: ['Install roll-up door alarms and access controls', 'Deploy CCTV coverage at all dock positions', 'Implement vendor credentialing and scheduling', 'Secure utility access panels and mechanical rooms']
-        },
-        {
-          id: 'ac_tailgating',
-          name: 'Anti-Tailgating & Piggybacking',
-          description: 'Measures preventing unauthorized persons from following authorized personnel through controlled entry points.',
-          solutions: ['Install optical turnstiles or speed gates with tailgate detection', 'Deploy mantrap/airlock entries at high-security zones', 'Implement security awareness training on tailgating risks', 'Add CCTV-based tailgating analytics at key entries']
-        },
-        {
-          id: 'ac_after_hours',
-          name: 'After-Hours Access Control',
-          description: 'Policies and technical controls governing building access outside normal business hours.',
-          solutions: ['Implement time-based access schedules restricting off-hours entry', 'Require manager approval for after-hours access grants', 'Deploy alarm integration that arms/disarms with last-out/first-in credentials', 'Generate and review after-hours access reports weekly']
-        },
-        {
-          id: 'ac_termination',
-          name: 'Access Revocation & Termination',
-          description: 'Timeliness and completeness of access removal when employees separate or change roles.',
-          solutions: ['Integrate access control system with HR termination workflow', 'Implement same-day credential deactivation for terminations', 'Conduct quarterly access rights reviews and audits', 'Establish process for collecting physical keys, badges, and tokens']
-        },
-        {
-          id: 'ac_contractor',
-          name: 'Contractor & Vendor Access',
-          description: 'Controls for managing temporary access for contractors, vendors, and third-party service providers.',
-          solutions: ['Implement contractor badge system with distinct visual identifiers', 'Require background checks for contractors with unescorted access', 'Set automatic credential expiration for all temporary access', 'Maintain contractor access log and review monthly']
-        },
-        {
-          id: 'ac_parking',
-          name: 'Parking & Vehicle Access Control',
-          description: 'Controls over parking areas, vehicle access credentials, and separation of parking zones.',
-          solutions: ['Implement gated parking with credential-based vehicle access', 'Separate visitor, employee, and executive parking zones', 'Deploy license plate recognition for automated vehicle screening', 'Enforce parking registration and permit display requirements']
-        }
+        { id: '2.1', name: 'Main entrance access control', category: 'Access Control', guide: { low: 'No control or defeated', mid: 'Control exists, bypassed regularly', high: 'Enforced, monitored, logged' } },
+        { id: '2.2', name: 'Visitor sign-in and ID check', category: 'Visitor Management', guide: { low: 'No process', mid: 'Sign-in exists, inconsistent', high: 'ID verified, logged, badge issued' } },
+        { id: '2.3', name: 'Visitor badges and escort', category: 'Visitor Management', guide: { low: 'No badges, no escort', mid: 'Badges issued, escort inconsistent', high: 'Badges worn, escorted at all times' } },
+        { id: '2.4', name: 'Contractor and vendor access', category: 'Visitor Management', guide: { low: 'Uncontrolled', mid: 'Some vetting, inconsistent', high: 'Pre-approved, escorted, logged' } },
+        { id: '2.5', name: 'Tailgating / piggybacking', category: 'Access Control / Human Factors', guide: { low: 'Routine, unchallenged', mid: 'Some awareness, rarely challenged', high: 'Actively prevented and challenged' } },
+        { id: '2.6', name: 'Door propping', category: 'Access Control', guide: { low: 'Common, tolerated', mid: 'Occurs, sometimes addressed', high: 'Monitored, alarmed, enforced' } },
+        { id: '2.7', name: 'Door hardware and alarms', category: 'Access Control / Intrusion Detection', guide: { low: 'Failed or absent hardware', mid: 'Functional, some gaps', high: 'All doors secured, alarmed, maintained' } },
+        { id: '2.8', name: 'Loading dock and receiving', category: 'Access Control', guide: { low: 'Uncontrolled access', mid: 'Some controls, inconsistent', high: 'Controlled, monitored, procedures followed' } },
+        { id: '2.9', name: 'Mail and package handling', category: 'Access Control / Screening', guide: { low: 'No screening', mid: 'Basic screening, no procedures', high: 'Screening protocol, trained staff' } },
+        { id: '2.10', name: 'Override and master credentials', category: 'Access Control / Insider Risk', guide: { low: 'Unknown holders, no audit', mid: 'List exists, rarely reviewed', high: 'Controlled, audited, minimized' } },
+        { id: '2.11', name: 'Badge display compliance', category: 'Access Control / Human Factors', guide: { low: 'Not required or ignored', mid: 'Policy exists, low compliance', high: 'Enforced, visible, challenged if absent' } },
+        { id: '2.12', name: 'Sensitive work exposed to visitors', category: 'Visitor Mgmt / Information Protection', tag: 'v5', guide: { low: 'Sensitive work visible to all visitors', mid: 'Some shielding, inconsistent', high: 'Sensitive areas screened from visitors' } },
+        { id: '2.13', name: 'Outbound material checks', category: 'Access Control / Screening', tag: 'v5', guide: { low: 'No outbound checks', mid: 'Spot checks only', high: 'Systematic outbound screening' } }
       ]
     },
     {
-      id: 'surveillance',
-      name: 'Surveillance & Monitoring',
-      description: 'Evaluate CCTV systems, monitoring capabilities, recording infrastructure, and analytics.',
+      id: 'phase3',
+      num: 3,
+      name: 'Security Operations',
+      scored: true,
+      weight: 20,
+      description: 'Who runs security, cameras, alarms, records, offboarding.',
       items: [
-        {
-          id: 'surv_coverage',
-          name: 'Camera Coverage',
-          description: 'Extent and adequacy of CCTV coverage across the facility.',
-          solutions: ['Conduct a camera coverage study to identify blind spots', 'Add cameras at all entry/exit points and critical areas', 'Install PTZ cameras for flexible coverage', 'Deploy cameras with appropriate field-of-view for each location']
-        },
-        {
-          id: 'surv_quality',
-          name: 'Camera Quality & Technology',
-          description: 'Resolution, low-light performance, and technology generation of camera equipment.',
-          solutions: ['Upgrade to minimum 4MP IP cameras', 'Deploy cameras with IR or low-light capability', 'Install WDR cameras in high-contrast lighting areas', 'Replace analog systems with modern IP infrastructure']
-        },
-        {
-          id: 'surv_recording',
-          name: 'Recording & Storage',
-          description: 'Video retention policies, storage capacity, and recording reliability.',
-          solutions: ['Implement minimum 30-day retention policy', 'Deploy redundant NVR/storage systems', 'Enable motion-based recording to optimize storage', 'Implement off-site or cloud backup for critical footage']
-        },
-        {
-          id: 'surv_monitoring',
-          name: 'Monitoring Procedures',
-          description: 'How video feeds are monitored, staffed, and integrated into security operations.',
-          solutions: ['Staff a dedicated security operations center (SOC)', 'Implement video wall with priority camera rotation', 'Establish monitoring protocols and escalation procedures', 'Deploy alarm-triggered camera call-up integration']
-        },
-        {
-          id: 'surv_analytics',
-          name: 'Video Analytics & Integration',
-          description: 'Use of analytics (motion detection, object tracking, facial recognition) and system integration.',
-          solutions: ['Deploy video analytics for perimeter intrusion detection', 'Implement license plate recognition at vehicle entries', 'Integrate VMS with access control for event correlation', 'Consider people-counting and behavioral analytics']
-        },
-        {
-          id: 'surv_network',
-          name: 'Surveillance Network Security',
-          description: 'Cybersecurity posture of the CCTV network including segmentation, encryption, and firmware management.',
-          solutions: ['Isolate surveillance network on dedicated VLAN', 'Enable HTTPS/TLS on all camera streams and VMS connections', 'Implement regular firmware update program for all cameras', 'Change default credentials on all surveillance devices']
-        },
-        {
-          id: 'surv_access_control',
-          name: 'Video System Access Control',
-          description: 'User access management for video management system including role-based permissions and audit logging.',
-          solutions: ['Implement role-based access for VMS with least-privilege principles', 'Enable audit logging for all video access, export, and deletion', 'Require multi-factor authentication for remote VMS access', 'Review VMS user accounts quarterly and remove stale accounts']
-        },
-        {
-          id: 'surv_maintenance',
-          name: 'Camera Maintenance & Uptime',
-          description: 'Preventive maintenance program, uptime monitoring, and repair response times for surveillance equipment.',
-          solutions: ['Implement automated camera health monitoring with alerting', 'Establish maximum 24-hour repair SLA for critical cameras', 'Schedule quarterly camera cleaning and alignment checks', 'Maintain spare camera inventory for rapid replacement']
-        },
-        {
-          id: 'surv_evidence',
-          name: 'Evidence & Export Procedures',
-          description: 'Procedures for video evidence retrieval, chain of custody, and legal admissibility.',
-          solutions: ['Develop documented video evidence retrieval procedures', 'Implement digital watermarking or hash verification for exports', 'Train operators on chain-of-custody documentation', 'Use tamper-evident export formats for law enforcement requests']
-        },
-        {
-          id: 'surv_coverage_audit',
-          name: 'Coverage Gap Analysis',
-          description: 'Systematic review identifying blind spots, obstructed views, and areas lacking surveillance coverage.',
-          solutions: ['Conduct annual camera coverage audit with documented gap analysis', 'Use camera planning software to validate field-of-view coverage', 'Address identified blind spots within 30 days of discovery', 'Map camera coverage against facility risk zones']
-        }
+        { id: '3.1', name: 'Security responsibility', category: 'Security Personnel / Governance', guide: { low: 'No one owns security', mid: 'Informal or part-time', high: 'Dedicated role, clear authority' } },
+        { id: '3.2', name: 'Written procedures / post orders', category: 'Policies & Procedures', guide: { low: 'None', mid: 'Exist but outdated or incomplete', high: 'Current, trained, followed' } },
+        { id: '3.3', name: 'Patrols or walk-through rounds', category: 'Security Personnel', guide: { low: 'No patrols', mid: 'Informal or inconsistent', high: 'Scheduled, documented, varied' } },
+        { id: '3.4', name: 'Camera monitoring', category: 'Video Surveillance', guide: { low: 'No live monitoring', mid: 'Part-time or reactive only', high: 'Active monitoring, documented' } },
+        { id: '3.5', name: 'Footage retrieval test', category: 'Video Surveillance', guide: { low: 'Cannot retrieve', mid: 'Retrievable but slow or partial', high: 'Quick retrieval, good quality' } },
+        { id: '3.6', name: 'Camera condition', category: 'Video Surveillance', guide: { low: 'Many offline or failed', mid: 'Most working, some issues', high: 'All functional, maintained' } },
+        { id: '3.7', name: 'Alarm monitoring and response', category: 'Intrusion Detection', guide: { low: 'No alarm system or unmonitored', mid: 'Monitored, slow or unclear response', high: 'Monitored, tested, rapid response' } },
+        { id: '3.8', name: 'Alarm testing and false alarms', category: 'Intrusion Detection', guide: { low: 'Never tested, high false alarm rate', mid: 'Occasional testing', high: 'Regular testing, false alarms managed' } },
+        { id: '3.9', name: 'Backup power and failover', category: 'Resilience', guide: { low: 'No backup power for security', mid: 'Partial backup, untested', high: 'Full backup, tested, maintained' } },
+        { id: '3.10', name: 'Incident reporting and records', category: 'Policies & Procedures', guide: { low: 'No reporting system', mid: 'Informal or incomplete records', high: 'Formal system, analyzed, retained' } },
+        { id: '3.11', name: 'System clocks aligned', category: 'Video Surveillance / Investigations', tag: 'v5', guide: { low: 'Clocks not synchronized', mid: 'Some aligned, others drift', high: 'All synced, NTP or equivalent' } },
+        { id: '3.12', name: 'Separation and access removal', category: 'Access Control / Insider Risk', tag: 'v5', guide: { low: 'No process or days delayed', mid: 'Process exists, inconsistent timing', high: 'Same-day removal, verified' } }
       ]
     },
     {
-      id: 'lighting',
-      name: 'Lighting',
-      description: 'Assess lighting adequacy across all facility areas for security, safety, and operational needs.',
+      id: 'phase4',
+      num: 4,
+      name: 'Interior Circulation',
+      scored: true,
+      weight: 20,
+      description: 'Escorted room-to-room loop.',
       items: [
-        {
-          id: 'light_exterior',
-          name: 'Exterior & Building Lighting',
-          description: 'Building-mounted and area lighting for exterior security coverage.',
-          solutions: ['Install minimum 5 foot-candle lighting at all entries', 'Add wall-pack lighting on all building faces', 'Deploy pole-mounted area lights for open spaces', 'Use vandal-resistant fixtures in vulnerable locations']
-        },
-        {
-          id: 'light_parking',
-          name: 'Parking Area Lighting',
-          description: 'Lighting levels and uniformity in parking lots, garages, and vehicle staging areas.',
-          solutions: ['Achieve minimum 3 foot-candle average in parking areas', 'Ensure uniform lighting with no ratio greater than 4:1', 'Install lighting at parking garage stairwells and elevators', 'Add emergency call stations in large parking areas']
-        },
-        {
-          id: 'light_interior',
-          name: 'Interior Security Lighting',
-          description: 'Lighting in lobbies, corridors, stairwells, and other interior security-critical areas.',
-          solutions: ['Ensure all corridors and stairwells are well-lit', 'Install occupancy sensors in low-traffic areas', 'Maintain consistent lighting levels for CCTV performance', 'Add lighting in alcoves and blind corners']
-        },
-        {
-          id: 'light_emergency',
-          name: 'Emergency & Backup Lighting',
-          description: 'Emergency lighting systems, battery backup, and generator-powered lighting.',
-          solutions: ['Install emergency lighting on battery backup in all egress paths', 'Test emergency lighting monthly per code requirements', 'Deploy generator-backed lighting for critical security areas', 'Install photoluminescent exit path markers']
-        },
-        {
-          id: 'light_maintenance',
-          name: 'Lighting Maintenance Program',
-          description: 'Preventive maintenance, lamp replacement schedules, and light-level monitoring.',
-          solutions: ['Implement scheduled preventive maintenance program', 'Conduct annual foot-candle surveys', 'Maintain spare lamp inventory for rapid replacement', 'Upgrade to LED for reduced maintenance and better performance']
-        },
-        {
-          id: 'light_cctv_coord',
-          name: 'Lighting & CCTV Coordination',
-          description: 'Alignment between lighting levels and camera performance requirements for effective video surveillance.',
-          solutions: ['Coordinate lighting design with camera placement for optimal image quality', 'Eliminate backlighting conditions that blind camera views', 'Ensure minimum illumination meets camera low-light specifications', 'Test camera image quality under all lighting conditions including emergency mode']
-        },
-        {
-          id: 'light_controls',
-          name: 'Lighting Controls & Automation',
-          description: 'Timers, photocells, motion sensors, and building management system integration for security lighting.',
-          solutions: ['Install photocell controls to ensure automatic dusk-to-dawn operation', 'Deploy motion-activated lighting in low-traffic security zones', 'Integrate security lighting with building management system', 'Implement override controls accessible to security personnel']
-        },
-        {
-          id: 'light_vandal',
-          name: 'Lighting Fixture Protection',
-          description: 'Physical protection of light fixtures against vandalism, tampering, and environmental damage.',
-          solutions: ['Install vandal-resistant fixtures in accessible exterior locations', 'Mount fixtures at heights that deter tampering', 'Use polycarbonate lenses in high-risk areas', 'Deploy tamper alarms on critical security lighting fixtures']
-        },
-        {
-          id: 'light_uniformity',
-          name: 'Lighting Uniformity & Quality',
-          description: 'Evenness of illumination, color rendering, and elimination of harsh shadows or glare in security-critical areas.',
-          solutions: ['Achieve uniformity ratio of 4:1 or better in pedestrian areas', 'Use fixtures with appropriate color temperature (4000K-5000K) for facial recognition', 'Eliminate harsh shadows near entry points and recessed areas', 'Address glare conditions that impair guard observation or camera performance']
-        },
-        {
-          id: 'light_pathway',
-          name: 'Pathway & Walkway Lighting',
-          description: 'Illumination of pedestrian pathways, sidewalks, and routes between buildings and parking areas.',
-          solutions: ['Light all pedestrian pathways to minimum 2 foot-candles', 'Install bollard or path-level lighting along walkways', 'Ensure continuous lighting with no dark gaps between fixtures', 'Prioritize lighting on routes from parking to building entries']
-        }
+        { id: '4.1', name: 'Interior lighting', category: 'Security Lighting', guide: { low: 'Dark areas, no emergency lighting', mid: 'Generally lit, some gaps', high: 'Well-lit, emergency backup' } },
+        { id: '4.2', name: 'Key control', category: 'Key & Lock Control', guide: { low: 'No key management', mid: 'Some tracking, gaps', high: 'Full inventory, audited, restricted' } },
+        { id: '4.3', name: 'Clean desk and locked screens', category: 'Information Protection', guide: { low: 'Sensitive material exposed, screens unlocked', mid: 'Policy exists, low compliance', high: 'Enforced, observed compliance' } },
+        { id: '4.4', name: 'Staff challenge strangers', category: 'Human Factors', guide: { low: 'No challenge culture', mid: 'Occasional, inconsistent', high: 'Routine, supported by management' } },
+        { id: '4.5', name: 'Employee awareness spot-check', category: 'Human Factors', guide: { low: 'No awareness program', mid: 'Training exists, rarely reinforced', high: 'Regular training, tested, reinforced' } },
+        { id: '4.6', name: 'Emergency egress', category: 'Life Safety', guide: { low: 'Blocked or unmarked exits', mid: 'Marked, some obstructions', high: 'Clear, lit, tested, compliant' } },
+        { id: '4.7', name: 'Lockdown / shelter-in-place', category: 'Workplace Violence Preparedness', guide: { low: 'No plan', mid: 'Plan exists, untested', high: 'Plan tested, staff trained' } },
+        { id: '4.8', name: 'Emergency notification', category: 'Emergency Communication', guide: { low: 'No notification system', mid: 'System exists, untested or partial', high: 'Multi-channel, tested, rapid' } },
+        { id: '4.9', name: 'Mechanical and utility rooms', category: 'Physical Barriers', guide: { low: 'Unlocked, unmonitored', mid: 'Locked, no access tracking', high: 'Locked, access logged, inspected' } },
+        { id: '4.10', name: 'Printing and document disposal', category: 'Information Protection', tag: 'v5', guide: { low: 'No disposal program', mid: 'Shred bins exist, inconsistent use', high: 'Secure disposal, enforced, audited' } }
       ]
     },
     {
-      id: 'alarm',
-      name: 'Alarm & Detection Systems',
-      description: 'Evaluate intrusion detection, fire protection, duress alarms, and environmental monitoring.',
+      id: 'phase5',
+      num: 5,
+      name: 'Restricted / High-Criticality Zones',
+      scored: true,
+      weight: 20,
+      description: 'High-criticality areas, visited last.',
       items: [
-        {
-          id: 'alarm_intrusion',
-          name: 'Intrusion Detection',
-          description: 'Door contacts, motion sensors, glass-break detectors, and perimeter intrusion systems.',
-          solutions: ['Install door contacts on all exterior and sensitive interior doors', 'Deploy motion sensors in after-hours areas', 'Add glass-break sensors on ground-floor windows', 'Implement perimeter detection (fence sensors, beam detectors)']
-        },
-        {
-          id: 'alarm_fire',
-          name: 'Fire Detection & Suppression',
-          description: 'Fire alarm systems, smoke/heat detectors, sprinklers, and suppression systems.',
-          solutions: ['Ensure fire alarm system meets current code requirements', 'Install smoke detectors in all occupied spaces', 'Deploy clean-agent suppression in server/data rooms', 'Conduct regular fire system inspections and testing']
-        },
-        {
-          id: 'alarm_duress',
-          name: 'Panic & Duress Alarms',
-          description: 'Fixed and mobile duress systems for emergency situations.',
-          solutions: ['Install fixed panic buttons at reception and security posts', 'Deploy mobile duress devices for at-risk personnel', 'Integrate duress alarms with CCTV camera call-up', 'Establish clear duress alarm response protocols']
-        },
-        {
-          id: 'alarm_environmental',
-          name: 'Environmental Monitoring',
-          description: 'Water leak, temperature, humidity, and air quality sensors in critical areas.',
-          solutions: ['Install water leak sensors in server rooms and basements', 'Deploy temperature and humidity monitors in sensitive areas', 'Add air quality sensors where chemical exposure is possible', 'Integrate environmental alerts with building management system']
-        },
-        {
-          id: 'alarm_monitoring',
-          name: 'System Monitoring & Response',
-          description: 'Central station monitoring, alarm verification, and response procedures.',
-          solutions: ['Contract with UL-listed central monitoring station', 'Implement alarm verification procedures to reduce false alarms', 'Establish response time standards and measure compliance', 'Test all alarm communication paths regularly']
-        },
-        {
-          id: 'alarm_integration',
-          name: 'System Integration & Correlation',
-          description: 'Integration of alarm systems with access control, CCTV, and building management for correlated event response.',
-          solutions: ['Integrate alarm events with CCTV camera call-up', 'Link access control violations with alarm triggers', 'Implement alarm event correlation engine for multi-sensor verification', 'Unify alarm dashboards across all subsystems into single SOC view']
-        },
-        {
-          id: 'alarm_testing',
-          name: 'Testing & Inspection Program',
-          description: 'Regular testing, inspection, and maintenance schedules for all alarm and detection systems.',
-          solutions: ['Implement quarterly testing of all intrusion detection devices', 'Conduct annual comprehensive alarm system inspection', 'Test fire alarm systems per NFPA 72 requirements', 'Document all test results and corrective actions taken']
-        },
-        {
-          id: 'alarm_false_alarm',
-          name: 'False Alarm Management',
-          description: 'Programs and procedures to track, analyze, and reduce false alarm rates.',
-          solutions: ['Track false alarm rates by zone and sensor type', 'Implement alarm verification (audio/video) before dispatch', 'Adjust sensor sensitivity and placement to reduce nuisance alarms', 'Set target false alarm rate and review monthly']
-        },
-        {
-          id: 'alarm_communication',
-          name: 'Alarm Communication Paths',
-          description: 'Primary and backup communication paths from alarm panels to monitoring stations.',
-          solutions: ['Implement dual communication paths (IP primary, cellular backup)', 'Monitor communication path health with supervisory signals', 'Encrypt alarm communications to prevent interception or spoofing', 'Test backup communication path failover quarterly']
-        },
-        {
-          id: 'alarm_power',
-          name: 'Alarm System Power & Resilience',
-          description: 'Backup power, surge protection, and system resilience for alarm infrastructure.',
-          solutions: ['Ensure minimum 24-hour battery backup for all alarm panels', 'Install surge protection on all alarm circuits', 'Connect critical alarm infrastructure to generator power', 'Monitor battery health and replace per manufacturer schedule']
-        }
+        { id: '5.1', name: 'Critical areas identified', category: 'Risk Identification', guide: { low: 'Not identified', mid: 'Partially identified', high: 'All identified, documented, risk-ranked' } },
+        { id: '5.2', name: 'Layered access into zones', category: 'Layered / Concentric Design', guide: { low: 'Single layer or no control', mid: 'Some layering, gaps', high: 'Multi-layer, enforced, monitored' } },
+        { id: '5.3', name: 'Separation from general areas', category: 'Layered / Concentric Design', guide: { low: 'No separation', mid: 'Physical separation, weak controls', high: 'Full separation, controlled access' } },
+        { id: '5.4', name: 'Environmental controls', category: 'Environmental Controls', guide: { low: 'No environmental protection', mid: 'Basic controls, unmonitored', high: 'Full controls, monitored, alarmed' } },
+        { id: '5.5', name: 'Access list vs. need', category: 'Access Control / Insider Risk', guide: { low: 'No access list or everyone has access', mid: 'List exists, over-provisioned', high: 'Need-based, regularly reviewed' } },
+        { id: '5.6', name: 'Access records and review', category: 'Access Control / Insider Risk', guide: { low: 'No records', mid: 'Records exist, not reviewed', high: 'Logged, reviewed, anomalies investigated' } },
+        { id: '5.7', name: 'Visual concealment of sensitive rooms', category: 'Information Protection / Layered Design', tag: 'v5', guide: { low: 'Interior visible from common areas', mid: 'Partial screening', high: 'Fully concealed from outside' } },
+        { id: '5.8', name: 'Prototype and sample custody', category: 'Asset Control', tag: 'v5', guide: { low: 'No tracking or custody chain', mid: 'Basic tracking, gaps', high: 'Full chain of custody, audited' } },
+        { id: '5.9', name: 'Scrap and rejected prototypes', category: 'Asset Control', tag: 'v5', guide: { low: 'No disposal controls', mid: 'Some procedures, inconsistent', high: 'Secure disposal, witnessed, documented' } },
+        { id: '5.10', name: 'Phones and cameras in sensitive rooms', category: 'Information Protection', tag: 'v5', guide: { low: 'No restrictions', mid: 'Policy exists, not enforced', high: 'Enforced prohibition, signage, compliance' } }
       ]
     },
     {
-      id: 'interior',
-      name: 'Interior Security',
-      description: 'Assess security controls within the facility including sensitive areas, server rooms, and restricted zones.',
+      id: 'phase6',
+      num: 6,
+      name: 'Close-Out',
+      scored: false,
+      weight: 0,
+      description: 'Evidence reconciliation before leaving site.',
       items: [
-        {
-          id: 'int_sensitive',
-          name: 'Sensitive Area Controls',
-          description: 'Access restrictions and protections for executive offices, R&D labs, and classified areas.',
-          solutions: ['Implement layered access control for sensitive areas', 'Deploy man-trap entries for highest-security zones', 'Install CCTV in all sensitive area corridors', 'Enforce clean-desk and clear-screen policies']
-        },
-        {
-          id: 'int_server',
-          name: 'Server & Data Room Security',
-          description: 'Physical protections for IT infrastructure, network closets, and data centers.',
-          solutions: ['Restrict server room access to authorized personnel only', 'Install environmental monitoring (temp, humidity, water)', 'Deploy rack-level access controls and cameras', 'Implement cable management and port security']
-        },
-        {
-          id: 'int_safes',
-          name: 'Safe & Vault Security',
-          description: 'Adequacy of safes, vaults, and secure storage for valuables and sensitive materials.',
-          solutions: ['Use TL-rated safes appropriate to contents value', 'Bolt safes to floor or wall structure', 'Implement dual-control access for highest-value items', 'Install vault door alarms and seismic sensors']
-        },
-        {
-          id: 'int_office',
-          name: 'General Office Security',
-          description: 'Security measures in open office areas, mailrooms, and common spaces.',
-          solutions: ['Implement badge-visible policies in all work areas', 'Secure mailroom with restricted access', 'Install locking cabinets for sensitive documents', 'Deploy motion-activated alarms for after-hours']
-        },
-        {
-          id: 'int_vertical',
-          name: 'Stairwell & Elevator Security',
-          description: 'Access control and monitoring of vertical circulation within the building.',
-          solutions: ['Install access control on stairwell doors', 'Deploy elevator access control by floor', 'Add CCTV in all elevator cabs and stairwells', 'Implement floor-restriction logic for elevators']
-        },
-        {
-          id: 'int_document',
-          name: 'Document & Media Security',
-          description: 'Controls for protecting sensitive documents, removable media, and printed materials from unauthorized access.',
-          solutions: ['Implement secure print-release at all multifunction devices', 'Deploy shred bins and cross-cut shredders in all work areas', 'Establish clean-desk policy with regular compliance checks', 'Restrict USB ports and removable media through endpoint controls']
-        },
-        {
-          id: 'int_utility',
-          name: 'Utility & Mechanical Room Security',
-          description: 'Physical security of HVAC, electrical, plumbing, and other utility spaces that could enable building-wide disruption.',
-          solutions: ['Install access control on all utility and mechanical rooms', 'Deploy tamper alarms on electrical panels and HVAC controls', 'Restrict utility room access to authorized maintenance personnel', 'Install CCTV covering utility room entry points']
-        },
-        {
-          id: 'int_mailroom',
-          name: 'Mailroom & Package Screening',
-          description: 'Security of mail handling, package receiving, and screening procedures for suspicious items.',
-          solutions: ['Establish dedicated mailroom separate from general work areas', 'Implement mail and package screening procedures', 'Train mailroom staff on suspicious package identification', 'Deploy X-ray screening for facilities with elevated threat profiles']
-        },
-        {
-          id: 'int_after_hours',
-          name: 'After-Hours Interior Security',
-          description: 'Security measures active during non-business hours including alarm zones, motion detection, and patrol coverage.',
-          solutions: ['Arm interior motion detection zones after business hours', 'Implement floor-by-floor alarm zoning for phased arming', 'Schedule after-hours guard patrols of interior spaces', 'Deploy video analytics for after-hours movement detection']
-        },
-        {
-          id: 'int_ceiling_floor',
-          name: 'Ceiling & Floor Penetration Security',
-          description: 'Security of above-ceiling and below-floor spaces that could allow bypassing wall-based access controls.',
-          solutions: ['Extend sensitive area walls from slab to slab (floor to deck)', 'Install motion sensors in above-ceiling plenums of secure areas', 'Deploy mesh or barrier above drop ceilings in high-security zones', 'Inspect raised floor voids for unauthorized access paths']
-        }
-      ]
+        { id: '6.1', name: 'Observed controls cross-checked against pre-audit documents', category: 'Reconciliation' },
+        { id: '6.2', name: 'Every N/O reviewed: verified now or follow-up requested', category: 'Reconciliation' },
+        { id: '6.3', name: 'Every critical finding has a note and evidence reference', category: 'Reconciliation' },
+        { id: '6.4', name: 'Final evidence artifacts collected', category: 'Reconciliation' },
+        { id: '6.5', name: 'Outstanding document requests confirmed with site contact', category: 'Reconciliation' },
+        { id: '6.6', name: 'Close-out briefing with escort or point of contact', category: 'Reconciliation' }
+      ],
+      statusOptions: ['Complete', 'Pending', 'N/A']
     },
     {
-      id: 'personnel',
-      name: 'Security Personnel & Operations',
-      description: 'Evaluate guard force deployment, training, patrol procedures, and operational readiness.',
+      id: 'phase7',
+      num: 7,
+      name: 'Night Pass',
+      scored: true,
+      weight: 0,
+      supplemental: true,
+      description: 'Optional return for what daylight could not verify. Reported separately.',
       items: [
-        {
-          id: 'pers_deployment',
-          name: 'Guard Force Deployment',
-          description: 'Staffing levels, post assignments, shift coverage, and deployment strategy.',
-          solutions: ['Conduct a staffing analysis based on threat assessment', 'Ensure 24/7 coverage at critical posts', 'Implement guard tour management system', 'Maintain adequate relief and backup staffing']
-        },
-        {
-          id: 'pers_training',
-          name: 'Training & Certification',
-          description: 'Guard training programs, certifications, and ongoing education.',
-          solutions: ['Implement mandatory pre-assignment training program', 'Require annual refresher training on all procedures', 'Ensure guards maintain required state certifications', 'Provide specialized training for emergency response']
-        },
-        {
-          id: 'pers_patrol',
-          name: 'Patrol Procedures',
-          description: 'Patrol routes, frequency, randomization, and documentation.',
-          solutions: ['Implement electronic guard tour system with checkpoints', 'Randomize patrol times and routes', 'Establish patrol frequency based on risk assessment', 'Review patrol reports daily for compliance']
-        },
-        {
-          id: 'pers_comms',
-          name: 'Communication Systems',
-          description: 'Radio systems, intercom, and communication protocols for security operations.',
-          solutions: ['Deploy digital radio system with encryption', 'Establish communication protocols and radio discipline', 'Install intercom systems at all security posts', 'Maintain backup communication methods']
-        },
-        {
-          id: 'pers_incident',
-          name: 'Incident Response Capability',
-          description: 'Ability to detect, respond to, and document security incidents.',
-          solutions: ['Develop comprehensive incident response procedures', 'Implement digital incident reporting system', 'Conduct regular tabletop and practical exercises', 'Establish mutual aid agreements with local law enforcement']
-        },
-        {
-          id: 'pers_screening',
-          name: 'Personnel Screening & Background Checks',
-          description: 'Pre-employment and ongoing background investigation requirements for security staff.',
-          solutions: ['Require comprehensive background checks for all security personnel', 'Conduct periodic re-investigation at defined intervals', 'Implement drug screening program per policy', 'Verify all required licenses and certifications before deployment']
-        },
-        {
-          id: 'pers_supervision',
-          name: 'Supervision & Quality Assurance',
-          description: 'Supervisory oversight, performance auditing, and quality control of security operations.',
-          solutions: ['Assign dedicated security supervisors with appropriate span of control', 'Conduct random post inspections and performance audits', 'Implement guard performance scoring and review program', 'Deploy covert testing to validate security response']
-        },
-        {
-          id: 'pers_sop',
-          name: 'Standard Operating Procedures',
-          description: 'Comprehensiveness, currency, and accessibility of written security post orders and SOPs.',
-          solutions: ['Develop site-specific post orders for every guard position', 'Review and update all SOPs annually at minimum', 'Ensure SOPs are accessible at every security post', 'Test guard knowledge of SOPs through periodic quizzes']
-        },
-        {
-          id: 'pers_technology',
-          name: 'Guard Force Technology',
-          description: 'Technology tools provided to security personnel including body cameras, mobile devices, and reporting platforms.',
-          solutions: ['Deploy body-worn cameras for all security officers', 'Provide mobile devices with incident reporting applications', 'Implement electronic daily activity reporting', 'Equip guards with portable radios with building-wide coverage']
-        },
-        {
-          id: 'pers_law_enforcement',
-          name: 'Law Enforcement Coordination',
-          description: 'Relationships, agreements, and coordination procedures with local law enforcement agencies.',
-          solutions: ['Establish formal liaison with local police precinct', 'Conduct annual joint training exercises with law enforcement', 'Share facility maps and emergency plans with responding agencies', 'Maintain current emergency contact list for all relevant agencies']
-        }
-      ]
-    },
-    {
-      id: 'emergency',
-      name: 'Emergency Preparedness',
-      description: 'Evaluate emergency action plans, evacuation procedures, business continuity, and crisis management.',
-      items: [
-        {
-          id: 'emrg_plans',
-          name: 'Emergency Action Plans',
-          description: 'Existence, completeness, and currency of emergency action plans for all hazards.',
-          solutions: ['Develop all-hazards emergency action plan', 'Ensure plans address site-specific threats', 'Review and update plans annually minimum', 'Distribute plans and ensure employee awareness']
-        },
-        {
-          id: 'emrg_evac',
-          name: 'Evacuation Procedures',
-          description: 'Evacuation routes, assembly points, accountability procedures, and ADA compliance.',
-          solutions: ['Post evacuation maps at all exits and common areas', 'Designate and mark assembly points', 'Implement personnel accountability system', 'Provide evacuation assistance for persons with disabilities']
-        },
-        {
-          id: 'emrg_continuity',
-          name: 'Business Continuity',
-          description: 'Plans and capabilities for maintaining critical operations during disruptions.',
-          solutions: ['Develop business impact analysis for all functions', 'Establish alternate operating locations', 'Implement data backup and recovery procedures', 'Maintain emergency supply caches']
-        },
-        {
-          id: 'emrg_crisis_comms',
-          name: 'Crisis Communication',
-          description: 'Mass notification systems, communication plans, and stakeholder messaging.',
-          solutions: ['Deploy mass notification system (text, email, PA)', 'Develop pre-scripted crisis communication templates', 'Establish media communication protocols', 'Test notification systems quarterly']
-        },
-        {
-          id: 'emrg_drills',
-          name: 'Drills & Exercise Program',
-          description: 'Frequency and quality of emergency drills, tabletops, and full-scale exercises.',
-          solutions: ['Conduct fire drills at minimum frequency per code', 'Perform annual tabletop exercises for key scenarios', 'Execute full-scale exercise annually', 'Document lessons learned and implement improvements']
-        },
-        {
-          id: 'emrg_medical',
-          name: 'Medical Emergency Response',
-          description: 'First aid capabilities, AED deployment, trained responders, and medical emergency procedures.',
-          solutions: ['Deploy AEDs in accessible locations per AHA guidelines', 'Maintain trained first responders on each shift and floor', 'Stock first aid kits and inspect monthly', 'Establish relationship with local EMS for facility familiarization']
-        },
-        {
-          id: 'emrg_active_threat',
-          name: 'Active Threat / Active Shooter Preparedness',
-          description: 'Plans, training, and physical measures addressing active threat and workplace violence scenarios.',
-          solutions: ['Develop active shooter / active threat response plan', 'Conduct annual Run-Hide-Fight or equivalent training for all employees', 'Install classroom and office door barricade or lockdown hardware', 'Coordinate response plan with local law enforcement tactical units']
-        },
-        {
-          id: 'emrg_shelter',
-          name: 'Shelter-in-Place & Lockdown',
-          description: 'Procedures and infrastructure for sheltering in place during chemical, weather, or security emergencies.',
-          solutions: ['Designate and sign shelter-in-place locations for each floor', 'Pre-position shelter supplies (water, radio, first aid)', 'Implement building-wide lockdown capability with single-action initiation', 'Test shelter-in-place and lockdown procedures semi-annually']
-        },
-        {
-          id: 'emrg_weather',
-          name: 'Severe Weather Preparedness',
-          description: 'Plans and systems for responding to severe weather including tornadoes, hurricanes, floods, and winter storms.',
-          solutions: ['Subscribe to NOAA weather alert service with automated notifications', 'Designate tornado/severe weather shelter areas on every floor', 'Develop winter weather staffing and facility protection plans', 'Pre-position severe weather supplies in designated shelter areas']
-        },
-        {
-          id: 'emrg_recovery',
-          name: 'Post-Incident Recovery',
-          description: 'Plans and resources for recovering facility operations after a security incident or disaster.',
-          solutions: ['Develop facility damage assessment procedures and trained teams', 'Pre-contract emergency restoration and cleanup vendors', 'Maintain insurance documentation and claims procedures', 'Establish post-incident psychological support resources for staff']
-        }
-      ]
-    },
-    {
-      id: 'ai_governance',
-      name: 'AI Governance & Security',
-      description: 'Assess the organization\'s AI systems, governance frameworks, data protection, and compliance posture. This ISZ-exclusive module addresses the convergence of AI technology and physical security.',
-      items: [
-        {
-          id: 'ai_inventory',
-          name: 'AI System Inventory & Classification',
-          description: 'Catalog of all AI/ML systems in use, their risk classifications, and ownership assignments.',
-          solutions: ['Create comprehensive AI system registry with risk tiers', 'Classify AI systems per EU AI Act risk categories (Unacceptable, High, Limited, Minimal)', 'Assign system owners and accountability for each AI deployment', 'Document data sources, training methodologies, and deployment contexts']
-        },
-        {
-          id: 'ai_data_privacy',
-          name: 'AI Data Privacy & Protection',
-          description: 'Data governance practices for AI training data, inference data, and model outputs.',
-          solutions: ['Implement data minimization principles for AI training sets', 'Deploy differential privacy or federated learning where appropriate', 'Conduct Data Protection Impact Assessments (DPIAs) for AI systems', 'Establish data retention and deletion policies specific to AI/ML pipelines']
-        },
-        {
-          id: 'ai_accountability',
-          name: 'Algorithmic Transparency & Accountability',
-          description: 'Explainability, auditability, and decision documentation for AI-driven processes.',
-          solutions: ['Implement model cards and datasheets for all production AI systems', 'Deploy explainability tools (SHAP, LIME) for high-risk decision models', 'Establish algorithmic impact assessment process before deployment', 'Create audit trails for all automated decisions affecting individuals']
-        },
-        {
-          id: 'ai_model_security',
-          name: 'Model Security & Integrity',
-          description: 'Protection of AI models against adversarial attacks, data poisoning, and unauthorized access.',
-          solutions: ['Implement model signing and integrity verification', 'Deploy adversarial robustness testing in CI/CD pipeline', 'Monitor for data drift and model performance degradation', 'Restrict model access through API authentication and rate limiting']
-        },
-        {
-          id: 'ai_access',
-          name: 'AI-Specific Access Controls',
-          description: 'Role-based access to AI systems, training infrastructure, and model management.',
-          solutions: ['Implement RBAC for model training and deployment environments', 'Restrict access to training data repositories', 'Deploy privileged access management for AI infrastructure', 'Maintain audit logs of all model access and modifications']
-        },
-        {
-          id: 'ai_ethics',
-          name: 'Ethical AI & Bias Mitigation',
-          description: 'Frameworks and practices for ensuring AI fairness, preventing bias, and maintaining ethical standards.',
-          solutions: ['Establish an AI ethics board or review committee', 'Implement bias detection and fairness testing in model pipelines', 'Deploy continuous monitoring for output bias and drift', 'Create stakeholder feedback mechanisms for AI-affected populations']
-        },
-        {
-          id: 'ai_incident',
-          name: 'AI Incident Response & Monitoring',
-          description: 'Procedures for detecting, responding to, and recovering from AI system failures or misuse.',
-          solutions: ['Develop AI-specific incident response playbooks', 'Implement real-time monitoring for model anomalies and failures', 'Establish kill-switch and rollback procedures for critical AI systems', 'Create post-incident review process specific to AI failures']
-        },
-        {
-          id: 'ai_compliance',
-          name: 'Regulatory Compliance & Standards',
-          description: 'Alignment with AI-specific regulations, standards, and frameworks (EU AI Act, NIST AI RMF, ISO 42001).',
-          solutions: ['Map AI systems to applicable regulatory requirements', 'Implement NIST AI Risk Management Framework (AI RMF)', 'Pursue ISO/IEC 42001 AI Management System certification', 'Monitor evolving AI regulations and adjust governance accordingly']
-        },
-        {
-          id: 'ai_supply_chain',
-          name: 'AI Supply Chain & Third-Party Risk',
-          description: 'Risk management for third-party AI models, APIs, training data providers, and cloud AI services.',
-          solutions: ['Inventory all third-party AI components and service providers', 'Assess vendor AI security practices and certifications', 'Implement contractual AI governance requirements for vendors', 'Monitor third-party AI model updates and changes for security impacts']
-        },
-        {
-          id: 'ai_lifecycle',
-          name: 'AI Model Lifecycle Management',
-          description: 'Governance of the full AI model lifecycle from development through deployment, monitoring, and retirement.',
-          solutions: ['Implement model versioning and change management procedures', 'Establish model performance monitoring with automated drift alerts', 'Define model retirement criteria and decommissioning procedures', 'Maintain model lineage documentation from training data through production']
-        }
+        { id: '7.1', name: 'Lighting at flagged dark zones', category: 'Security Lighting', guide: { low: 'Dark zones confirmed at night', mid: 'Some addressed, others remain', high: 'All flagged zones adequately lit' } },
+        { id: '7.2', name: 'Camera low-light performance', category: 'Video Surveillance', guide: { low: 'Cameras fail in low light', mid: 'Some functional, others poor', high: 'All cameras perform in low light' } },
+        { id: '7.3', name: 'After-hours door status', category: 'Access Control', guide: { low: 'Doors found unsecured', mid: 'Most secure, some propped', high: 'All doors secure after hours' } },
+        { id: '7.4', name: 'After-hours presence and access behavior', category: 'Security Personnel', guide: { low: 'No after-hours security presence', mid: 'Some presence, inconsistent', high: 'Active presence, access controlled' } },
+        { id: '7.5', name: 'Behavioral differences after hours', category: 'Human Factors', guide: { low: 'Major security lapses observed', mid: 'Some relaxation of standards', high: 'Standards maintained after hours' } }
       ]
     }
   ],
 
-  // ── Initialization ─────────────────────────────────────────
-  init() {
-    // Nothing to do on page load beyond availability
+  esc(str) {
+    if (!str) return '';
+    const d = document.createElement('div');
+    d.textContent = String(str);
+    return d.innerHTML;
   },
 
-  // ── Start New Assessment ───────────────────────────────────
+  save() {
+    try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state)); } catch (e) { /* silent */ }
+  },
+
+  load() {
+    try {
+      const d = localStorage.getItem(this.STORAGE_KEY);
+      if (d) {
+        const parsed = JSON.parse(d);
+        Object.assign(this.state, parsed);
+        return true;
+      }
+    } catch (e) { /* silent */ }
+    return false;
+  },
+
+  clearSaved() {
+    try { localStorage.removeItem(this.STORAGE_KEY); } catch (e) { /* silent */ }
+  },
+
   start() {
     this.state = {
       currentStep: 'setup',
-      projectInfo: {},
-      selectedModules: [],
-      currentModuleIndex: 0,
+      siteInfo: {},
+      programMaturity: 1,
+      selectedPhases: [],
+      currentPhaseIndex: 0,
       currentItemIndex: 0,
       findings: {},
+      evidenceLog: [],
+      tailgatingLog: [],
       startedAt: new Date().toISOString()
     };
-    this.showWizard();
-    this.render();
-  },
-
-  // ── Load Saved Assessment ──────────────────────────────────
-  loadSaved() {
-    const saved = localStorage.getItem(this.STORAGE_KEY);
-    if (saved) {
-      try {
-        this.state = JSON.parse(saved);
-        this.showWizard();
-        this.render();
-      } catch (e) {
-        alert('No saved assessment found or data is corrupted.');
-      }
-    } else {
-      alert('No saved assessment found. Start a new assessment.');
-    }
-  },
-
-  // ── Save State ─────────────────────────────────────────────
-  save() {
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state));
-  },
-
-  // ── Show/Hide Wizard ───────────────────────────────────────
-  showWizard() {
+    this.save();
     document.getElementById('assessment-landing').style.display = 'none';
     document.getElementById('assessment-wizard').style.display = 'block';
+    this.render();
     window.scrollTo(0, 0);
+  },
+
+  loadSaved() {
+    if (this.load()) {
+      document.getElementById('assessment-landing').style.display = 'none';
+      document.getElementById('assessment-wizard').style.display = 'block';
+      this.render();
+      window.scrollTo(0, 0);
+    } else {
+      alert('No saved assessment found. Start a new one.');
+    }
   },
 
   showLanding() {
-    document.getElementById('assessment-landing').style.display = 'block';
     document.getElementById('assessment-wizard').style.display = 'none';
+    document.getElementById('assessment-landing').style.display = '';
     window.scrollTo(0, 0);
   },
 
-  // ── Update Progress Bar ────────────────────────────────────
-  updateProgress() {
-    const steps = ['setup', 'modules', 'assess', 'review', 'report'];
-    const currentIdx = steps.indexOf(this.state.currentStep);
-    document.querySelectorAll('.assess-progress-step').forEach((el, i) => {
-      el.classList.toggle('active', i <= currentIdx);
-      el.classList.toggle('completed', i < currentIdx);
-    });
-    document.querySelectorAll('.assess-progress-connector').forEach((el, i) => {
-      el.classList.toggle('active', i < currentIdx);
-    });
-  },
-
-  // ── Main Render ────────────────────────────────────────────
   render() {
-    this.updateProgress();
-    const content = document.getElementById('wizard-content');
-    switch (this.state.currentStep) {
-      case 'setup': content.innerHTML = this.renderSetup(); break;
-      case 'modules': content.innerHTML = this.renderModuleSelect(); break;
-      case 'assess': content.innerHTML = this.renderAssessment(); break;
-      case 'review': content.innerHTML = this.renderReview(); break;
-      case 'report': content.innerHTML = this.renderReport(); break;
-    }
-    this.bindEvents();
+    const el = document.getElementById('wizard-content');
+    if (!el) return;
+    const steps = { setup: 'renderSetup', phases: 'renderPhaseSelect', assess: 'renderAssessment', review: 'renderReview', report: 'renderReport' };
+    const fn = steps[this.state.currentStep];
+    if (fn) el.innerHTML = this[fn]();
+    this.updateProgressBar();
   },
 
-  // ── Bind Events ────────────────────────────────────────────
-  bindEvents() {
-    // Auto-save on any input change
-    document.querySelectorAll('#wizard-content input, #wizard-content select, #wizard-content textarea').forEach(el => {
-      el.addEventListener('change', () => this.save());
+  updateProgressBar() {
+    const steps = ['setup', 'phases', 'assess', 'review', 'report'];
+    const idx = steps.indexOf(this.state.currentStep);
+    document.querySelectorAll('.assess-progress-step').forEach((el, i) => {
+      el.classList.toggle('completed', i < idx);
+      el.classList.toggle('active', i === idx);
     });
   },
 
-  // ── Step 1: Project Setup ──────────────────────────────────
   renderSetup() {
-    const info = this.state.projectInfo;
+    const info = this.state.siteInfo;
     return `
       <div class="assess-wizard-section">
-        <h2>Project Setup</h2>
-        <p style="margin-bottom: 30px;">Enter the details for this security assessment project.</p>
+        <h2>Site Information</h2>
+        <p style="margin-bottom:24px;">Enter the facility details for this assessment.</p>
         <div class="assess-form-grid">
-          <div class="assess-form-group">
-            <label>Client / Organization Name *</label>
-            <input type="text" id="setup_client" value="${this.esc(info.client || '')}" placeholder="Acme Corporation" required>
+          <div class="assess-field">
+            <label>Client / Organization *</label>
+            <input type="text" id="f-client" value="${this.esc(info.client || '')}" placeholder="James Tunkey Inc.">
           </div>
-          <div class="assess-form-group">
+          <div class="assess-field">
             <label>Facility Name *</label>
-            <input type="text" id="setup_facility" value="${this.esc(info.facility || '')}" placeholder="Main Campus Building A" required>
+            <input type="text" id="f-facility" value="${this.esc(info.facility || '')}" placeholder="Colorado Campus">
           </div>
-          <div class="assess-form-group">
+          <div class="assess-field">
             <label>Facility Address</label>
-            <input type="text" id="setup_address" value="${this.esc(info.address || '')}" placeholder="123 Main St, Pittsburgh, PA 15201">
+            <input type="text" id="f-address" value="${this.esc(info.address || '')}" placeholder="1234 Industrial Pkwy, Denver, CO">
           </div>
-          <div class="assess-form-group">
-            <label>Facility Type</label>
-            <select id="setup_type">
-              <option value="">Select type...</option>
-              ${['Corporate Office', 'Manufacturing', 'Warehouse / Distribution', 'Data Center', 'Healthcare Facility', 'Educational Institution', 'Government Building', 'Retail Location', 'Research Laboratory', 'Mixed Use', 'Other'].map(t =>
-                `<option value="${t}" ${info.type === t ? 'selected' : ''}>${t}</option>`
-              ).join('')}
-            </select>
+          <div class="assess-field">
+            <label>Site Contact</label>
+            <input type="text" id="f-contact" value="${this.esc(info.contact || '')}" placeholder="Name and title">
           </div>
-          <div class="assess-form-group">
-            <label>Assessor Name *</label>
-            <input type="text" id="setup_assessor" value="${this.esc(info.assessor || '')}" placeholder="Jane Doe, CPP">
+          <div class="assess-field">
+            <label>Assessor *</label>
+            <input type="text" id="f-assessor" value="${this.esc(info.assessor || '')}" placeholder="Timothy E. Reed, CPP">
           </div>
-          <div class="assess-form-group">
+          <div class="assess-field">
             <label>Assessment Date *</label>
-            <input type="date" id="setup_date" value="${info.date || new Date().toISOString().split('T')[0]}">
+            <input type="date" id="f-date" value="${info.date || new Date().toISOString().split('T')[0]}">
           </div>
-          <div class="assess-form-group assess-form-full">
-            <label>Scope & Notes</label>
-            <textarea id="setup_scope" rows="3" placeholder="Brief description of assessment scope, areas included/excluded, special considerations...">${this.esc(info.scope || '')}</textarea>
+          <div class="assess-field" style="grid-column:1/-1;">
+            <label>Program Maturity</label>
+            <select id="f-maturity">
+              <option value="1" ${this.state.programMaturity === 1 ? 'selected' : ''}>1 — None / Ad hoc</option>
+              <option value="2" ${this.state.programMaturity === 2 ? 'selected' : ''}>2 — Developing</option>
+              <option value="3" ${this.state.programMaturity === 3 ? 'selected' : ''}>3 — Defined</option>
+              <option value="4" ${this.state.programMaturity === 4 ? 'selected' : ''}>4 — Mature</option>
+            </select>
+            <span class="assess-field-hint">Context only. Does not change scores.</span>
+          </div>
+          <div class="assess-field" style="grid-column:1/-1;">
+            <label>Scope Notes</label>
+            <textarea id="f-scope" rows="3" placeholder="Areas excluded, PPE requirements, special conditions...">${this.esc(info.scope || '')}</textarea>
           </div>
         </div>
         <div class="assess-wizard-actions">
           <button class="btn btn-secondary" onclick="AssessmentApp.showLanding()">Cancel</button>
-          <button class="btn btn-primary" onclick="AssessmentApp.saveSetup()">Next: Select Modules</button>
+          <button class="btn btn-primary" onclick="AssessmentApp.saveSetup()">Continue to Phase Selection</button>
         </div>
       </div>
     `;
   },
 
   saveSetup() {
-    const client = document.getElementById('setup_client').value.trim();
-    const facility = document.getElementById('setup_facility').value.trim();
-    const assessor = document.getElementById('setup_assessor').value.trim();
-    const date = document.getElementById('setup_date').value;
-
+    const client = document.getElementById('f-client').value.trim();
+    const facility = document.getElementById('f-facility').value.trim();
+    const assessor = document.getElementById('f-assessor').value.trim();
+    const date = document.getElementById('f-date').value;
     if (!client || !facility || !assessor || !date) {
       alert('Please fill in all required fields (marked with *).');
       return;
     }
-
-    this.state.projectInfo = {
+    this.state.siteInfo = {
       client,
       facility,
-      address: document.getElementById('setup_address').value.trim(),
-      type: document.getElementById('setup_type').value,
+      address: document.getElementById('f-address').value.trim(),
+      contact: document.getElementById('f-contact').value.trim(),
       assessor,
       date,
-      scope: document.getElementById('setup_scope').value.trim()
+      scope: document.getElementById('f-scope').value.trim()
     };
-    this.state.currentStep = 'modules';
+    this.state.programMaturity = parseInt(document.getElementById('f-maturity').value, 10);
+    this.state.currentStep = 'phases';
     this.save();
     this.render();
     window.scrollTo(0, 0);
   },
 
-  // ── Step 2: Module Selection ───────────────────────────────
-  renderModuleSelect() {
+  renderPhaseSelect() {
+    const sel = this.state.selectedPhases;
     return `
       <div class="assess-wizard-section">
-        <h2>Select Assessment Modules</h2>
-        <p style="margin-bottom: 10px;">Choose which security domains to include in this assessment. Select all that apply to the facility.</p>
-        <div class="assess-select-actions" style="margin-bottom: 20px;">
-          <button class="btn btn-outline" style="padding: 8px 16px; font-size: 14px;" onclick="AssessmentApp.selectAllModules()">Select All</button>
-          <button class="btn btn-outline" style="padding: 8px 16px; font-size: 14px;" onclick="AssessmentApp.deselectAllModules()">Deselect All</button>
+        <h2>Select Assessment Phases</h2>
+        <p style="margin-bottom:8px;">Choose which phases to include. Core phases (1-5) are scored at 20% each. Phase 0 and 6 are status-only. Phase 7 is supplemental and excluded from the overall score.</p>
+        <div class="assess-phase-grid">
+          ${this.phases.map(p => {
+            const checked = sel.includes(p.id) ? 'checked' : '';
+            const badge = p.scored ? (p.supplemental ? '<span class="assess-badge assess-badge-supplemental">Supplemental</span>' : `<span class="assess-badge assess-badge-scored">${p.weight}%</span>`) : '<span class="assess-badge assess-badge-status">Status only</span>';
+            return `
+              <label class="assess-phase-card ${checked ? 'selected' : ''}">
+                <input type="checkbox" value="${p.id}" ${checked} onchange="AssessmentApp.togglePhase('${p.id}', this.checked, this.closest('.assess-phase-card'))">
+                <div class="assess-phase-card-header">
+                  <strong>Phase ${p.num}: ${p.name}</strong>
+                  ${badge}
+                </div>
+                <p>${p.description}</p>
+                <span class="assess-item-count">${p.items.length} items</span>
+              </label>
+            `;
+          }).join('')}
         </div>
-        <div class="assess-module-select-grid">
-          ${this.modules.map(mod => `
-            <label class="assess-module-checkbox ${mod.id === 'ai_governance' ? 'assess-module-exclusive' : ''} ${this.state.selectedModules.includes(mod.id) ? 'selected' : ''}">
-              <input type="checkbox" value="${mod.id}" ${this.state.selectedModules.includes(mod.id) ? 'checked' : ''} onchange="AssessmentApp.toggleModule('${mod.id}', this.checked)">
-              <div class="assess-module-checkbox-content">
-                <strong>${mod.name}</strong>
-                ${mod.id === 'ai_governance' ? '<span class="assess-module-badge" style="margin-left: 8px;">ISZ Exclusive</span>' : ''}
-                <p>${mod.description}</p>
-                <span class="assess-item-count">${mod.items.length} assessment items</span>
-              </div>
-            </label>
-          `).join('')}
+        <div style="margin-top:16px;">
+          <button class="btn btn-outline" onclick="AssessmentApp.selectAllPhases()">Select All</button>
+          <button class="btn btn-outline" onclick="AssessmentApp.selectCorePhases()" style="margin-left:8px;">Core Only (1-5)</button>
         </div>
         <div class="assess-wizard-actions">
           <button class="btn btn-secondary" onclick="AssessmentApp.goToStep('setup')">Back</button>
-          <button class="btn btn-primary" onclick="AssessmentApp.startAssessment()">Begin Assessment</button>
+          <button class="btn btn-primary" onclick="AssessmentApp.savePhaseSelect()">Begin Assessment</button>
         </div>
       </div>
     `;
   },
 
-  toggleModule(id, checked) {
-    if (checked && !this.state.selectedModules.includes(id)) {
-      this.state.selectedModules.push(id);
+  togglePhase(id, checked, card) {
+    if (checked && !this.state.selectedPhases.includes(id)) {
+      this.state.selectedPhases.push(id);
     } else if (!checked) {
-      this.state.selectedModules = this.state.selectedModules.filter(m => m !== id);
+      this.state.selectedPhases = this.state.selectedPhases.filter(p => p !== id);
     }
-    // Update visual state
-    document.querySelectorAll('.assess-module-checkbox').forEach(el => {
-      const input = el.querySelector('input');
-      el.classList.toggle('selected', input.checked);
-    });
+    if (card) card.classList.toggle('selected', checked);
     this.save();
   },
 
-  selectAllModules() {
-    this.state.selectedModules = this.modules.map(m => m.id);
+  selectAllPhases() {
+    this.state.selectedPhases = this.phases.map(p => p.id);
     this.save();
     this.render();
   },
 
-  deselectAllModules() {
-    this.state.selectedModules = [];
+  selectCorePhases() {
+    this.state.selectedPhases = this.phases.filter(p => p.scored && !p.supplemental).map(p => p.id);
     this.save();
     this.render();
   },
 
-  startAssessment() {
-    if (this.state.selectedModules.length === 0) {
-      alert('Please select at least one module.');
+  savePhaseSelect() {
+    if (this.state.selectedPhases.length === 0) {
+      alert('Select at least one phase.');
       return;
     }
     this.state.currentStep = 'assess';
-    this.state.currentModuleIndex = 0;
+    this.state.currentPhaseIndex = 0;
     this.state.currentItemIndex = 0;
-
-    // Initialize findings for selected modules
-    this.state.selectedModules.forEach(modId => {
-      const mod = this.modules.find(m => m.id === modId);
-      if (mod && !this.state.findings[modId]) {
-        this.state.findings[modId] = {};
-        mod.items.forEach(item => {
-          this.state.findings[modId][item.id] = {
-            status: '',
-            likelihood: 3,
-            impact: 3,
-            controls: 3,
-            notes: '',
-            selectedSolutions: []
-          };
-        });
-      }
-    });
-
     this.save();
     this.render();
     window.scrollTo(0, 0);
   },
 
-  // ── Step 3: Assessment ─────────────────────────────────────
+  getSelectedPhases() {
+    return this.state.selectedPhases.map(id => this.phases.find(p => p.id === id)).filter(Boolean);
+  },
+
   renderAssessment() {
-    const selectedMods = this.state.selectedModules.map(id => this.modules.find(m => m.id === id)).filter(Boolean);
-    const mod = selectedMods[this.state.currentModuleIndex];
-    if (!mod) {
-      this.state.currentStep = 'review';
-      this.save();
-      this.render();
-      return '';
-    }
+    const selectedPhases = this.getSelectedPhases();
+    if (selectedPhases.length === 0) return '<p>No phases selected.</p>';
+    const phase = selectedPhases[this.state.currentPhaseIndex];
+    if (!phase) { this.state.currentStep = 'review'; this.save(); this.render(); return ''; }
+    const item = phase.items[this.state.currentItemIndex];
+    if (!item) return '<p>No items in this phase.</p>';
 
-    const item = mod.items[this.state.currentItemIndex];
-    const finding = this.state.findings[mod.id] && this.state.findings[mod.id][item.id] || {};
+    const finding = this.getFinding(phase.id, item.id);
+    const isScored = phase.scored;
+    const isStatus = !isScored;
+    const statusOpts = phase.statusOptions || ['Complete', 'Pending', 'None exists', 'N/A'];
 
-    const totalItems = selectedMods.reduce((sum, m) => sum + m.items.length, 0);
+    let totalItems = 0;
     let completedItems = 0;
-    for (let i = 0; i < this.state.currentModuleIndex; i++) {
-      completedItems += selectedMods[i].items.length;
-    }
-    completedItems += this.state.currentItemIndex;
-    const progress = Math.round((completedItems / totalItems) * 100);
+    selectedPhases.forEach(ph => {
+      ph.items.forEach(it => {
+        totalItems++;
+        const f = this.getFinding(ph.id, it.id);
+        if (isStatus && f.status) completedItems++;
+        else if (!isStatus && f.score !== null && f.score !== undefined && f.score !== '') completedItems++;
+      });
+    });
 
-    const riskScore = this.calcItemRisk(finding);
-    const riskLevel = this.getRiskLevel(riskScore);
+    const globalIdx = this.getGlobalItemIndex();
+    const progressPct = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
+
+    let scoringHtml = '';
+    if (isScored) {
+      const scoreVal = finding.score !== null && finding.score !== undefined ? finding.score : '';
+      scoringHtml = `
+        <div class="assess-scoring-section">
+          <h4>Score</h4>
+          <div class="assess-score-buttons">
+            ${[0,1,2,3,4].map(s => `
+              <button class="assess-score-btn ${scoreVal === s ? 'active score-' + s : ''}" onclick="AssessmentApp.setScore(${s})" title="${this.getScoreLabel(s)}">
+                <span class="assess-score-num">${s}</span>
+                <span class="assess-score-label">${this.getScoreLabel(s)}</span>
+              </button>
+            `).join('')}
+            <button class="assess-score-btn assess-score-na ${scoreVal === 'NA' ? 'active' : ''}" onclick="AssessmentApp.setScore('NA')">
+              <span class="assess-score-num">N/A</span>
+              <span class="assess-score-label">Not applicable</span>
+            </button>
+            <button class="assess-score-btn assess-score-no ${scoreVal === 'NO' ? 'active' : ''}" onclick="AssessmentApp.setScore('NO')">
+              <span class="assess-score-num">N/O</span>
+              <span class="assess-score-label">Not observed</span>
+            </button>
+          </div>
+          ${item.guide ? `
+            <div class="assess-scoring-guide">
+              <div class="assess-guide-row"><span class="assess-guide-label score-low">0-1</span> <span>${this.esc(item.guide.low)}</span></div>
+              <div class="assess-guide-row"><span class="assess-guide-label score-mid">2</span> <span>${this.esc(item.guide.mid)}</span></div>
+              <div class="assess-guide-row"><span class="assess-guide-label score-high">3-4</span> <span>${this.esc(item.guide.high)}</span></div>
+            </div>
+          ` : ''}
+          ${(scoreVal === 0 || scoreVal === 1) ? '<div class="assess-critical-flag">Critical finding. Caps final rating at Elevated.</div>' : ''}
+        </div>
+      `;
+    } else {
+      scoringHtml = `
+        <div class="assess-scoring-section">
+          <h4>Status</h4>
+          <div class="assess-status-buttons">
+            ${statusOpts.map(s => `
+              <button class="assess-status-btn ${finding.status === s ? 'active' : ''}" onclick="AssessmentApp.setStatus('${s}')">${s}</button>
+            `).join('')}
+          </div>
+          ${finding.status === 'None exists' ? '<div class="assess-critical-flag">This is a finding, not a gap in the assessor\'s work.</div>' : ''}
+        </div>
+      `;
+    }
 
     return `
       <div class="assess-wizard-section">
-        <div class="assess-survey-header">
-          <div>
-            <h2>${mod.name}</h2>
-            <p style="margin-bottom: 0;">Item ${this.state.currentItemIndex + 1} of ${mod.items.length} &mdash; Module ${this.state.currentModuleIndex + 1} of ${selectedMods.length}</p>
+        <div class="assess-assess-header">
+          <div class="assess-phase-indicator">
+            <span class="assess-phase-label">Phase ${phase.num}: ${phase.name}</span>
+            ${phase.supplemental ? '<span class="assess-badge assess-badge-supplemental">Supplemental</span>' : ''}
+            ${item.tag ? `<span class="assess-badge assess-badge-new">${item.tag}</span>` : ''}
           </div>
-          <div class="assess-overall-progress">
-            <div class="assess-overall-progress-bar">
-              <div class="assess-overall-progress-fill" style="width: ${progress}%;"></div>
-            </div>
-            <span>${progress}% complete</span>
+          <div class="assess-item-nav-info">
+            Item ${this.state.currentItemIndex + 1} of ${phase.items.length}
+            <span class="assess-progress-text">${progressPct}% complete (${completedItems}/${totalItems})</span>
           </div>
+        </div>
+
+        <div class="assess-progress-mini">
+          <div class="assess-progress-mini-fill" style="width:${progressPct}%"></div>
+        </div>
+
+        <div class="assess-phase-pills">
+          ${selectedPhases.map((ph, i) => `
+            <button class="assess-pill ${i === this.state.currentPhaseIndex ? 'active' : ''}" onclick="AssessmentApp.jumpToPhase(${i})">${ph.num}. ${ph.name}</button>
+          `).join('')}
         </div>
 
         <div class="assess-item-card">
-          <h3>${item.name}</h3>
-          <p>${item.description}</p>
-
-          <!-- Status -->
-          <div class="assess-field-group">
-            <label class="assess-field-label">Current Status</label>
-            <div class="assess-status-options">
-              ${['Compliant', 'Partial', 'Non-Compliant', 'N/A'].map(s => `
-                <label class="assess-status-btn ${finding.status === s ? 'active' : ''} assess-status-${s.toLowerCase().replace(/[^a-z]/g, '')}">
-                  <input type="radio" name="status" value="${s}" ${finding.status === s ? 'checked' : ''} onchange="AssessmentApp.updateFinding('status', '${s}')">
-                  ${s}
-                </label>
-              `).join('')}
-            </div>
+          <div class="assess-item-header">
+            <span class="assess-item-id">${item.id}</span>
+            <h3>${this.esc(item.name)}</h3>
+            <span class="assess-item-category">${this.esc(item.category)}</span>
           </div>
 
-          <!-- Risk Scoring -->
-          <div class="assess-risk-scoring">
-            <div class="assess-risk-row">
-              <div class="assess-slider-group">
-                <label class="assess-field-label">Likelihood <span class="assess-slider-val">${finding.likelihood || 3}</span></label>
-                <input type="range" min="1" max="5" value="${finding.likelihood || 3}" class="assess-slider" oninput="AssessmentApp.updateFinding('likelihood', parseInt(this.value)); this.previousElementSibling.querySelector('.assess-slider-val').textContent = this.value; AssessmentApp.updateRiskDisplay();">
-                <div class="assess-slider-labels"><span>Rare</span><span>Unlikely</span><span>Possible</span><span>Likely</span><span>Certain</span></div>
-              </div>
-              <div class="assess-slider-group">
-                <label class="assess-field-label">Impact <span class="assess-slider-val">${finding.impact || 3}</span></label>
-                <input type="range" min="1" max="5" value="${finding.impact || 3}" class="assess-slider" oninput="AssessmentApp.updateFinding('impact', parseInt(this.value)); this.previousElementSibling.querySelector('.assess-slider-val').textContent = this.value; AssessmentApp.updateRiskDisplay();">
-                <div class="assess-slider-labels"><span>Negligible</span><span>Minor</span><span>Moderate</span><span>Major</span><span>Catastrophic</span></div>
-              </div>
-              <div class="assess-slider-group">
-                <label class="assess-field-label">Control Effectiveness <span class="assess-slider-val">${finding.controls || 3}</span></label>
-                <input type="range" min="1" max="5" value="${finding.controls || 3}" class="assess-slider" oninput="AssessmentApp.updateFinding('controls', parseInt(this.value)); this.previousElementSibling.querySelector('.assess-slider-val').textContent = this.value; AssessmentApp.updateRiskDisplay();">
-                <div class="assess-slider-labels"><span>None</span><span>Weak</span><span>Moderate</span><span>Strong</span><span>Full</span></div>
-              </div>
-            </div>
-            <div class="assess-risk-result" id="risk-result">
-              <span class="risk-badge risk-${riskLevel.class}">${riskLevel.label}</span>
-              <span class="assess-risk-score">Risk Score: ${riskScore}</span>
-            </div>
+          ${scoringHtml}
+
+          <div class="assess-field" style="margin-top:20px;">
+            <label>Observation / Notes</label>
+            <textarea id="f-notes" rows="3" placeholder="What did you observe? Be specific.">${this.esc(finding.notes || '')}</textarea>
           </div>
 
-          <!-- Solutions -->
-          <div class="assess-field-group">
-            <label class="assess-field-label">Recommended Solutions</label>
-            <div class="assess-solutions-list">
-              ${item.solutions.map((sol, i) => `
-                <label class="assess-solution-item ${(finding.selectedSolutions || []).includes(i) ? 'selected' : ''}">
-                  <input type="checkbox" ${(finding.selectedSolutions || []).includes(i) ? 'checked' : ''} onchange="AssessmentApp.toggleSolution(${i}, this.checked)">
-                  <span>${sol}</span>
-                </label>
-              `).join('')}
-            </div>
+          <div class="assess-field">
+            <label>Evidence Reference</label>
+            <input type="text" id="f-evidence" value="${this.esc(finding.evidenceRef || '')}" placeholder="E-001, E-002...">
           </div>
 
-          <!-- Notes -->
-          <div class="assess-field-group">
-            <label class="assess-field-label">Notes & Observations</label>
-            <textarea class="assess-notes" rows="3" placeholder="Document specific findings, conditions observed, location details, or additional context..." oninput="AssessmentApp.updateFinding('notes', this.value)">${this.esc(finding.notes || '')}</textarea>
+          <div class="assess-field">
+            <label>Priority</label>
+            <select id="f-priority">
+              <option value="" ${!finding.priority ? 'selected' : ''}>Not set</option>
+              <option value="Foundation" ${finding.priority === 'Foundation' ? 'selected' : ''}>Foundation</option>
+              <option value="Discipline" ${finding.priority === 'Discipline' ? 'selected' : ''}>Discipline</option>
+              <option value="Scale" ${finding.priority === 'Scale' ? 'selected' : ''}>Scale</option>
+            </select>
+            <span class="assess-field-hint">PDPF remediation sequencing: Foundation first, then Discipline, then Scale.</span>
+          </div>
+
+          <div class="assess-field">
+            <label>Recommendation</label>
+            <textarea id="f-rec" rows="2" placeholder="Recommended action...">${this.esc(finding.recommendation || '')}</textarea>
           </div>
         </div>
 
-        <!-- Navigation -->
         <div class="assess-wizard-actions">
-          <button class="btn btn-secondary" onclick="AssessmentApp.prevItem()">
-            ${this.state.currentItemIndex === 0 && this.state.currentModuleIndex === 0 ? 'Back to Modules' : 'Previous'}
-          </button>
-          <div class="assess-nav-center">
-            <button class="btn btn-outline" style="padding: 10px 20px;" onclick="AssessmentApp.skipToReview()">Skip to Review</button>
-          </div>
-          <button class="btn btn-primary" onclick="AssessmentApp.nextItem()">
-            ${this.state.currentItemIndex === mod.items.length - 1 && this.state.currentModuleIndex === selectedMods.length - 1 ? 'Finish & Review' : 'Next'}
-          </button>
-        </div>
-
-        <!-- Module Quick Nav -->
-        <div class="assess-module-nav">
-          <p style="margin-bottom: 10px; font-size: 14px; color: var(--text-muted);">Jump to module:</p>
-          <div class="assess-module-pills">
-            ${selectedMods.map((m, i) => `
-              <button class="assess-pill ${i === this.state.currentModuleIndex ? 'active' : ''}" onclick="AssessmentApp.jumpToModule(${i})">${m.name}</button>
-            `).join('')}
-          </div>
+          <button class="btn btn-secondary" onclick="AssessmentApp.prevItem()">Previous</button>
+          <button class="btn btn-outline" onclick="AssessmentApp.openEvidenceLog()">Evidence Log</button>
+          <button class="btn btn-outline" onclick="AssessmentApp.openTailgatingLog()">Tailgating Log</button>
+          <button class="btn btn-outline" onclick="AssessmentApp.skipToReview()">Skip to Review</button>
+          <button class="btn btn-primary" onclick="AssessmentApp.nextItem()">Next</button>
         </div>
       </div>
     `;
   },
 
-  updateFinding(field, value) {
-    const selectedMods = this.state.selectedModules.map(id => this.modules.find(m => m.id === id)).filter(Boolean);
-    const mod = selectedMods[this.state.currentModuleIndex];
-    const item = mod.items[this.state.currentItemIndex];
-
-    if (!this.state.findings[mod.id]) this.state.findings[mod.id] = {};
-    if (!this.state.findings[mod.id][item.id]) {
-      this.state.findings[mod.id][item.id] = { status: '', likelihood: 3, impact: 3, controls: 3, notes: '', selectedSolutions: [] };
-    }
-
-    this.state.findings[mod.id][item.id][field] = value;
-    this.save();
-
-    // Update status button visuals
-    if (field === 'status') {
-      document.querySelectorAll('.assess-status-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.querySelector('input').value === value);
-      });
-    }
+  getScoreLabel(s) {
+    const labels = { 0: 'Absent / non-functional', 1: 'Present, major gaps', 2: 'Partial, inconsistent', 3: 'Functioning, minor gaps', 4: 'Fully effective, verified' };
+    return labels[s] || '';
   },
 
-  toggleSolution(index, checked) {
-    const selectedMods = this.state.selectedModules.map(id => this.modules.find(m => m.id === id)).filter(Boolean);
-    const mod = selectedMods[this.state.currentModuleIndex];
-    const item = mod.items[this.state.currentItemIndex];
-    const finding = this.state.findings[mod.id][item.id];
-
-    if (!finding.selectedSolutions) finding.selectedSolutions = [];
-    if (checked && !finding.selectedSolutions.includes(index)) {
-      finding.selectedSolutions.push(index);
-    } else if (!checked) {
-      finding.selectedSolutions = finding.selectedSolutions.filter(i => i !== index);
+  getFinding(phaseId, itemId) {
+    if (!this.state.findings[phaseId]) this.state.findings[phaseId] = {};
+    if (!this.state.findings[phaseId][itemId]) {
+      this.state.findings[phaseId][itemId] = { score: null, status: '', notes: '', evidenceRef: '', priority: '', recommendation: '' };
     }
+    return this.state.findings[phaseId][itemId];
+  },
 
-    // Update visual
-    document.querySelectorAll('.assess-solution-item').forEach((el, i) => {
-      el.classList.toggle('selected', finding.selectedSolutions.includes(i));
+  saveCurrentItem() {
+    const selectedPhases = this.getSelectedPhases();
+    const phase = selectedPhases[this.state.currentPhaseIndex];
+    if (!phase) return;
+    const item = phase.items[this.state.currentItemIndex];
+    if (!item) return;
+    const finding = this.getFinding(phase.id, item.id);
+    const notesEl = document.getElementById('f-notes');
+    const evidenceEl = document.getElementById('f-evidence');
+    const priorityEl = document.getElementById('f-priority');
+    const recEl = document.getElementById('f-rec');
+    if (notesEl) finding.notes = notesEl.value;
+    if (evidenceEl) finding.evidenceRef = evidenceEl.value;
+    if (priorityEl) finding.priority = priorityEl.value;
+    if (recEl) finding.recommendation = recEl.value;
+    this.save();
+  },
+
+  setScore(val) {
+    const selectedPhases = this.getSelectedPhases();
+    const phase = selectedPhases[this.state.currentPhaseIndex];
+    const item = phase.items[this.state.currentItemIndex];
+    const finding = this.getFinding(phase.id, item.id);
+    finding.score = val;
+    this.save();
+    document.querySelectorAll('.assess-score-btn').forEach(btn => btn.classList.remove('active', 'score-0', 'score-1', 'score-2', 'score-3', 'score-4'));
+    const btns = document.querySelectorAll('.assess-score-btn');
+    btns.forEach(btn => {
+      const num = btn.querySelector('.assess-score-num');
+      if (num) {
+        const bVal = num.textContent === 'N/A' ? 'NA' : num.textContent === 'N/O' ? 'NO' : parseInt(num.textContent, 10);
+        if (bVal === val) {
+          btn.classList.add('active');
+          if (typeof val === 'number') btn.classList.add('score-' + val);
+        }
+      }
     });
-
-    this.save();
+    const flag = document.querySelector('.assess-critical-flag');
+    if (val === 0 || val === 1) {
+      if (!flag) {
+        const section = document.querySelector('.assess-scoring-section');
+        if (section) {
+          const div = document.createElement('div');
+          div.className = 'assess-critical-flag';
+          div.textContent = 'Critical finding. Caps final rating at Elevated.';
+          section.appendChild(div);
+        }
+      }
+    } else if (flag) {
+      flag.remove();
+    }
   },
 
-  updateRiskDisplay() {
-    const selectedMods = this.state.selectedModules.map(id => this.modules.find(m => m.id === id)).filter(Boolean);
-    const mod = selectedMods[this.state.currentModuleIndex];
-    const item = mod.items[this.state.currentItemIndex];
-    const finding = this.state.findings[mod.id][item.id];
-    const score = this.calcItemRisk(finding);
-    const level = this.getRiskLevel(score);
-    const resultEl = document.getElementById('risk-result');
-    if (resultEl) {
-      resultEl.innerHTML = `
-        <span class="risk-badge risk-${level.class}">${level.label}</span>
-        <span class="assess-risk-score">Risk Score: ${score}</span>
-      `;
+  setStatus(val) {
+    const selectedPhases = this.getSelectedPhases();
+    const phase = selectedPhases[this.state.currentPhaseIndex];
+    const item = phase.items[this.state.currentItemIndex];
+    const finding = this.getFinding(phase.id, item.id);
+    finding.status = val;
+    this.save();
+    document.querySelectorAll('.assess-status-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.textContent === val);
+    });
+    const flag = document.querySelector('.assess-critical-flag');
+    if (val === 'None exists') {
+      if (!flag) {
+        const section = document.querySelector('.assess-scoring-section');
+        if (section) {
+          const div = document.createElement('div');
+          div.className = 'assess-critical-flag';
+          div.textContent = "This is a finding, not a gap in the assessor's work.";
+          section.appendChild(div);
+        }
+      }
+    } else if (flag) {
+      flag.remove();
     }
   },
 
   nextItem() {
-    const selectedMods = this.state.selectedModules.map(id => this.modules.find(m => m.id === id)).filter(Boolean);
-    const mod = selectedMods[this.state.currentModuleIndex];
-
-    if (this.state.currentItemIndex < mod.items.length - 1) {
+    this.saveCurrentItem();
+    const selectedPhases = this.getSelectedPhases();
+    const phase = selectedPhases[this.state.currentPhaseIndex];
+    if (this.state.currentItemIndex < phase.items.length - 1) {
       this.state.currentItemIndex++;
-    } else if (this.state.currentModuleIndex < selectedMods.length - 1) {
-      this.state.currentModuleIndex++;
+    } else if (this.state.currentPhaseIndex < selectedPhases.length - 1) {
+      this.state.currentPhaseIndex++;
       this.state.currentItemIndex = 0;
     } else {
       this.state.currentStep = 'review';
@@ -1082,24 +671,25 @@ const AssessmentApp = {
   },
 
   prevItem() {
-    const selectedMods = this.state.selectedModules.map(id => this.modules.find(m => m.id === id)).filter(Boolean);
-
+    this.saveCurrentItem();
+    const selectedPhases = this.getSelectedPhases();
     if (this.state.currentItemIndex > 0) {
       this.state.currentItemIndex--;
-    } else if (this.state.currentModuleIndex > 0) {
-      this.state.currentModuleIndex--;
-      const prevMod = selectedMods[this.state.currentModuleIndex];
-      this.state.currentItemIndex = prevMod.items.length - 1;
+    } else if (this.state.currentPhaseIndex > 0) {
+      this.state.currentPhaseIndex--;
+      const prevPhase = selectedPhases[this.state.currentPhaseIndex];
+      this.state.currentItemIndex = prevPhase.items.length - 1;
     } else {
-      this.state.currentStep = 'modules';
+      this.state.currentStep = 'phases';
     }
     this.save();
     this.render();
     window.scrollTo(0, 0);
   },
 
-  jumpToModule(index) {
-    this.state.currentModuleIndex = index;
+  jumpToPhase(index) {
+    this.saveCurrentItem();
+    this.state.currentPhaseIndex = index;
     this.state.currentItemIndex = 0;
     this.save();
     this.render();
@@ -1107,6 +697,7 @@ const AssessmentApp = {
   },
 
   skipToReview() {
+    this.saveCurrentItem();
     this.state.currentStep = 'review';
     this.save();
     this.render();
@@ -1114,142 +705,324 @@ const AssessmentApp = {
   },
 
   goToStep(step) {
+    if (this.state.currentStep === 'assess') this.saveCurrentItem();
     this.state.currentStep = step;
     this.save();
     this.render();
     window.scrollTo(0, 0);
   },
 
-  // ── Risk Calculation ───────────────────────────────────────
-  calcItemRisk(finding) {
-    if (!finding || finding.status === 'N/A' || finding.status === 'Compliant') return 0;
-    const l = finding.likelihood || 3;
-    const i = finding.impact || 3;
-    const c = finding.controls || 3;
-    // Inherent risk minus control offset
-    const inherent = l * i;
-    const offset = Math.floor((c - 1) * (inherent / 5));
-    return Math.max(1, inherent - offset);
+  getGlobalItemIndex() {
+    const selectedPhases = this.getSelectedPhases();
+    let idx = 0;
+    for (let i = 0; i < this.state.currentPhaseIndex; i++) {
+      idx += selectedPhases[i].items.length;
+    }
+    return idx + this.state.currentItemIndex;
   },
 
-  getRiskLevel(score) {
-    if (score === 0) return { label: 'N/A', class: 'na' };
-    if (score >= 20) return { label: 'Critical', class: 'critical' };
-    if (score >= 15) return { label: 'High', class: 'high' };
-    if (score >= 9) return { label: 'Medium', class: 'medium' };
-    if (score >= 4) return { label: 'Low', class: 'low' };
-    return { label: 'Minimal', class: 'minimal' };
-  },
+  getPhaseScore(phaseId) {
+    const phase = this.phases.find(p => p.id === phaseId);
+    if (!phase || !phase.scored) return null;
+    const findings = this.state.findings[phaseId] || {};
+    let pointsEarned = 0;
+    let pointsPossible = 0;
+    let criticalCount = 0;
+    let noCount = 0;
+    let scored = 0;
 
-  getModuleScore(modId) {
-    const mod = this.modules.find(m => m.id === modId);
-    if (!mod || !this.state.findings[modId]) return { avg: 0, max: 0, items: [] };
-
-    const scores = mod.items.map(item => {
-      const finding = this.state.findings[modId][item.id];
-      return { item, score: this.calcItemRisk(finding), finding };
+    phase.items.forEach(item => {
+      const f = findings[item.id];
+      if (!f || f.score === null || f.score === undefined || f.score === '') return;
+      if (f.score === 'NA') return;
+      if (f.score === 'NO') { noCount++; return; }
+      const s = parseInt(f.score, 10);
+      pointsEarned += s;
+      pointsPossible += 4;
+      scored++;
+      if (s <= 1) criticalCount++;
     });
 
-    const scoredItems = scores.filter(s => s.score > 0);
-    const avg = scoredItems.length > 0 ? Math.round(scoredItems.reduce((sum, s) => sum + s.score, 0) / scoredItems.length) : 0;
-    const max = scoredItems.length > 0 ? Math.max(...scoredItems.map(s => s.score)) : 0;
-
-    return { avg, max, items: scores };
+    if (pointsPossible === 0) return { pct: null, earned: 0, possible: 0, criticalCount, noCount, scored };
+    const pct = Math.round((pointsEarned / pointsPossible) * 100);
+    return { pct, earned: pointsEarned, possible: pointsPossible, criticalCount, noCount, scored };
   },
 
   getOverallScore() {
-    const moduleScores = this.state.selectedModules.map(id => this.getModuleScore(id));
-    const allScored = moduleScores.filter(m => m.avg > 0);
-    if (allScored.length === 0) return 0;
-    return Math.round(allScored.reduce((sum, m) => sum + m.avg, 0) / allScored.length);
+    const corePhases = this.phases.filter(p => p.scored && !p.supplemental);
+    let totalWeightedPct = 0;
+    let totalWeight = 0;
+    let totalCritical = 0;
+    let totalNO = 0;
+
+    corePhases.forEach(phase => {
+      if (!this.state.selectedPhases.includes(phase.id)) return;
+      const score = this.getPhaseScore(phase.id);
+      if (!score || score.pct === null) return;
+      totalWeightedPct += score.pct * phase.weight;
+      totalWeight += phase.weight;
+      totalCritical += score.criticalCount;
+      totalNO += score.noCount;
+    });
+
+    if (totalWeight === 0) return { pct: null, criticalCount: totalCritical, noCount: totalNO, rating: 'N/A', cappedRating: 'N/A' };
+    const overallPct = Math.round(totalWeightedPct / totalWeight);
+    const rating = this.getRating(overallPct);
+    const cappedRating = totalCritical > 0 ? this.capRating(rating) : rating;
+
+    return { pct: overallPct, criticalCount: totalCritical, noCount: totalNO, rating, cappedRating };
   },
 
-  // ── Step 4: Review ─────────────────────────────────────────
-  renderReview() {
-    const selectedMods = this.state.selectedModules.map(id => this.modules.find(m => m.id === id)).filter(Boolean);
-    const overallScore = this.getOverallScore();
-    const overallLevel = this.getRiskLevel(overallScore);
+  getRating(pct) {
+    if (pct >= 90) return 'Low';
+    if (pct >= 75) return 'Moderate';
+    if (pct >= 50) return 'Elevated';
+    return 'Critical';
+  },
 
-    // Collect all findings sorted by risk
+  capRating(rating) {
+    const order = ['Critical', 'Elevated', 'Moderate', 'Low'];
+    const idx = order.indexOf(rating);
+    const capIdx = order.indexOf('Elevated');
+    return order[Math.min(idx, capIdx)];
+  },
+
+  getRatingClass(rating) {
+    return { Low: 'low', Moderate: 'moderate', Elevated: 'elevated', Critical: 'critical', 'N/A': 'na' }[rating] || 'na';
+  },
+
+  openEvidenceLog() {
+    this.saveCurrentItem();
+    const log = this.state.evidenceLog;
+    while (log.length < 10) {
+      log.push({ id: 'E-' + String(log.length + 1).padStart(3, '0'), time: '', itemRef: '', location: '', description: '', photoFile: '' });
+    }
+    const overlay = document.createElement('div');
+    overlay.className = 'assess-modal-overlay';
+    overlay.id = 'evidence-modal';
+    overlay.innerHTML = `
+      <div class="assess-modal">
+        <div class="assess-modal-header">
+          <h3>Evidence Log</h3>
+          <button class="assess-modal-close" onclick="AssessmentApp.closeEvidenceLog()">&times;</button>
+        </div>
+        <div class="assess-modal-body">
+          <table class="assess-log-table">
+            <thead><tr><th>Evidence #</th><th>Time</th><th>Item Ref</th><th>Location</th><th>Description</th></tr></thead>
+            <tbody>
+              ${log.map((e, i) => `
+                <tr>
+                  <td>${e.id}</td>
+                  <td><input type="text" value="${this.esc(e.time)}" data-idx="${i}" data-field="time" class="ev-input" placeholder="HH:MM"></td>
+                  <td><input type="text" value="${this.esc(e.itemRef)}" data-idx="${i}" data-field="itemRef" class="ev-input" placeholder="1.3"></td>
+                  <td><input type="text" value="${this.esc(e.location)}" data-idx="${i}" data-field="location" class="ev-input" placeholder="NE corner"></td>
+                  <td><input type="text" value="${this.esc(e.description)}" data-idx="${i}" data-field="description" class="ev-input" placeholder="Description"></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <button class="btn btn-outline" onclick="AssessmentApp.addEvidenceRows()" style="margin-top:12px;">Add 10 More Rows</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+  },
+
+  addEvidenceRows() {
+    const log = this.state.evidenceLog;
+    for (let i = 0; i < 10; i++) {
+      log.push({ id: 'E-' + String(log.length + 1).padStart(3, '0'), time: '', itemRef: '', location: '', description: '', photoFile: '' });
+    }
+    this.save();
+    this.closeEvidenceLog();
+    this.openEvidenceLog();
+  },
+
+  closeEvidenceLog() {
+    const modal = document.getElementById('evidence-modal');
+    if (modal) {
+      modal.querySelectorAll('.ev-input').forEach(el => {
+        const idx = parseInt(el.dataset.idx, 10);
+        const field = el.dataset.field;
+        this.state.evidenceLog[idx][field] = el.value;
+      });
+      this.save();
+      modal.remove();
+    }
+  },
+
+  openTailgatingLog() {
+    this.saveCurrentItem();
+    const log = this.state.tailgatingLog;
+    while (log.length < 10) {
+      log.push({ num: log.length + 1, time: '', door: '', eventType: '', notes: '' });
+    }
+    const overlay = document.createElement('div');
+    overlay.className = 'assess-modal-overlay';
+    overlay.id = 'tailgate-modal';
+    overlay.innerHTML = `
+      <div class="assess-modal">
+        <div class="assess-modal-header">
+          <h3>Tailgating Log</h3>
+          <button class="assess-modal-close" onclick="AssessmentApp.closeTailgatingLog()">&times;</button>
+        </div>
+        <div class="assess-modal-body">
+          <table class="assess-log-table">
+            <thead><tr><th>#</th><th>Time</th><th>Door</th><th>Event Type</th><th>Notes</th></tr></thead>
+            <tbody>
+              ${log.map((e, i) => `
+                <tr>
+                  <td>${e.num}</td>
+                  <td><input type="text" value="${this.esc(e.time)}" data-idx="${i}" data-field="time" class="tl-input" placeholder="HH:MM"></td>
+                  <td><input type="text" value="${this.esc(e.door)}" data-idx="${i}" data-field="door" class="tl-input" placeholder="Main entrance"></td>
+                  <td>
+                    <select data-idx="${i}" data-field="eventType" class="tl-input">
+                      <option value="" ${!e.eventType ? 'selected' : ''}>Select</option>
+                      <option value="Tailgate" ${e.eventType === 'Tailgate' ? 'selected' : ''}>Tailgate</option>
+                      <option value="Piggyback" ${e.eventType === 'Piggyback' ? 'selected' : ''}>Piggyback</option>
+                      <option value="Propped" ${e.eventType === 'Propped' ? 'selected' : ''}>Propped</option>
+                      <option value="Challenged" ${e.eventType === 'Challenged' ? 'selected' : ''}>Challenged</option>
+                    </select>
+                  </td>
+                  <td><input type="text" value="${this.esc(e.notes)}" data-idx="${i}" data-field="notes" class="tl-input" placeholder="Notes"></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <button class="btn btn-outline" onclick="AssessmentApp.addTailgateRows()" style="margin-top:12px;">Add 10 More Rows</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+  },
+
+  addTailgateRows() {
+    const log = this.state.tailgatingLog;
+    for (let i = 0; i < 10; i++) {
+      log.push({ num: log.length + 1, time: '', door: '', eventType: '', notes: '' });
+    }
+    this.save();
+    this.closeTailgatingLog();
+    this.openTailgatingLog();
+  },
+
+  closeTailgatingLog() {
+    const modal = document.getElementById('tailgate-modal');
+    if (modal) {
+      modal.querySelectorAll('.tl-input').forEach(el => {
+        const idx = parseInt(el.dataset.idx, 10);
+        const field = el.dataset.field;
+        this.state.tailgatingLog[idx][field] = el.value;
+      });
+      this.save();
+      modal.remove();
+    }
+  },
+
+  renderReview() {
+    const selectedPhases = this.getSelectedPhases();
+    const overall = this.getOverallScore();
+
     let allFindings = [];
-    selectedMods.forEach(mod => {
-      const modScore = this.getModuleScore(mod.id);
-      modScore.items.forEach(({ item, score, finding }) => {
-        if (score > 0) {
-          allFindings.push({ module: mod.name, item, score, finding, modId: mod.id });
+    selectedPhases.forEach(phase => {
+      if (!phase.scored) return;
+      const findings = this.state.findings[phase.id] || {};
+      phase.items.forEach(item => {
+        const f = findings[item.id];
+        if (!f) return;
+        const s = f.score;
+        if (s === null || s === undefined || s === '' || s === 'NA' || s === 'NO') return;
+        const score = parseInt(s, 10);
+        if (score <= 2) {
+          allFindings.push({ phase: phase, item, score, finding: f });
         }
       });
     });
-    allFindings.sort((a, b) => b.score - a.score);
+    allFindings.sort((a, b) => a.score - b.score);
+
+    const maturityLabels = { 1: 'None / Ad hoc', 2: 'Developing', 3: 'Defined', 4: 'Mature' };
 
     return `
       <div class="assess-wizard-section">
         <h2>Assessment Review</h2>
-        <p style="margin-bottom: 30px;">Review your findings across all assessed modules. You can return to any module to make changes.</p>
+        <p style="margin-bottom:30px;">Review scores and findings across all assessed phases.</p>
 
-        <!-- Overall Score -->
         <div class="assess-overall-score-card">
           <div class="assess-overall-left">
-            <h3>Overall Risk Posture</h3>
-            <span class="risk-badge risk-${overallLevel.class}" style="font-size: 18px; padding: 8px 20px;">${overallLevel.label}</span>
-            <p style="margin-top: 10px;">Average Risk Score: <strong>${overallScore}</strong> / 25</p>
+            <h3>Facility Risk Rating</h3>
+            <span class="assess-rating-badge rating-${this.getRatingClass(overall.cappedRating)}">${overall.cappedRating}</span>
+            ${overall.pct !== null ? `<p style="margin-top:10px;">Overall Score: <strong>${overall.pct}%</strong></p>` : '<p style="margin-top:10px;">No scored phases completed.</p>'}
+            ${overall.criticalCount > 0 ? `<p class="assess-cap-note">${overall.criticalCount} critical finding${overall.criticalCount > 1 ? 's' : ''} cap the rating at Elevated or worse.</p>` : ''}
+            ${overall.noCount > 0 ? `<p class="assess-no-note">${overall.noCount} item${overall.noCount > 1 ? 's' : ''} marked N/O (not observed). Close in Phase 6.</p>` : ''}
           </div>
           <div class="assess-overall-right">
-            <p><strong>${this.state.projectInfo.client}</strong></p>
-            <p>${this.state.projectInfo.facility}</p>
-            <p>${this.state.projectInfo.date}</p>
-            <p>Assessor: ${this.state.projectInfo.assessor}</p>
+            <p><strong>${this.esc(this.state.siteInfo.client)}</strong></p>
+            <p>${this.esc(this.state.siteInfo.facility)}</p>
+            <p>${this.esc(this.state.siteInfo.date)}</p>
+            <p>Assessor: ${this.esc(this.state.siteInfo.assessor)}</p>
+            <p>Maturity: ${this.state.programMaturity} (${maturityLabels[this.state.programMaturity] || ''})</p>
           </div>
         </div>
 
-        <!-- Module Scores -->
-        <h3 style="margin-top: 40px;">Module Scores</h3>
+        <h3 style="margin-top:40px;">Phase Scores</h3>
         <div class="assess-module-scores">
-          ${selectedMods.map((mod, i) => {
-            const ms = this.getModuleScore(mod.id);
-            const lvl = this.getRiskLevel(ms.avg);
-            const completionCount = ms.items.filter(it => it.finding && it.finding.status).length;
+          ${selectedPhases.map((phase, i) => {
+            if (!phase.scored) {
+              const statusFindings = this.state.findings[phase.id] || {};
+              const done = phase.items.filter(it => statusFindings[it.id] && statusFindings[it.id].status).length;
+              return `
+                <div class="assess-module-score-row">
+                  <div class="assess-module-score-info">
+                    <strong>Phase ${phase.num}: ${phase.name}</strong>
+                    <span class="assess-completion">${done}/${phase.items.length} items recorded</span>
+                  </div>
+                  <span class="assess-badge assess-badge-status">Status only</span>
+                  <button class="btn btn-outline" style="padding:6px 14px;font-size:13px;" onclick="AssessmentApp.jumpToPhase(${i});AssessmentApp.state.currentStep='assess';AssessmentApp.save();AssessmentApp.render();">Edit</button>
+                </div>
+              `;
+            }
+            const score = this.getPhaseScore(phase.id);
+            const pctDisplay = score && score.pct !== null ? score.pct + '%' : 'N/A';
+            const rating = score && score.pct !== null ? this.getRating(score.pct) : 'N/A';
+            const rClass = this.getRatingClass(rating);
             return `
               <div class="assess-module-score-row">
                 <div class="assess-module-score-info">
-                  <strong>${mod.name}</strong>
-                  <span class="assess-completion">${completionCount}/${mod.items.length} items assessed</span>
+                  <strong>Phase ${phase.num}: ${phase.name}</strong>
+                  <span class="assess-completion">${score ? score.scored : 0}/${phase.items.length} items scored${phase.supplemental ? ' (supplemental)' : ''}</span>
                 </div>
                 <div class="assess-module-score-bar-wrap">
                   <div class="assess-module-score-bar">
-                    <div class="assess-module-score-fill risk-bg-${lvl.class}" style="width: ${Math.min(100, (ms.avg / 25) * 100)}%;"></div>
+                    <div class="assess-module-score-fill rating-bg-${rClass}" style="width:${score && score.pct !== null ? score.pct : 0}%;"></div>
                   </div>
                 </div>
-                <span class="risk-badge risk-${lvl.class}">${ms.avg > 0 ? lvl.label + ' (' + ms.avg + ')' : 'N/A'}</span>
-                <button class="btn btn-outline" style="padding: 6px 14px; font-size: 13px;" onclick="AssessmentApp.jumpToModule(${i}); AssessmentApp.state.currentStep='assess'; AssessmentApp.save(); AssessmentApp.render();">Edit</button>
+                <span class="assess-rating-badge rating-${rClass}">${pctDisplay}</span>
+                ${score && score.criticalCount > 0 ? `<span class="assess-critical-count">${score.criticalCount} critical</span>` : ''}
+                <button class="btn btn-outline" style="padding:6px 14px;font-size:13px;" onclick="AssessmentApp.jumpToPhase(${i});AssessmentApp.state.currentStep='assess';AssessmentApp.save();AssessmentApp.render();">Edit</button>
               </div>
             `;
           }).join('')}
         </div>
 
-        <!-- Top Findings -->
         ${allFindings.length > 0 ? `
-          <h3 style="margin-top: 40px;">Top Findings by Risk</h3>
+          <h3 style="margin-top:40px;">Findings Requiring Action</h3>
           <div class="assess-findings-table">
             <div class="assess-findings-header">
-              <span>Finding</span>
-              <span>Module</span>
-              <span>Status</span>
-              <span>Risk</span>
+              <span>Item</span>
+              <span>Phase</span>
+              <span>Score</span>
+              <span>Priority</span>
             </div>
-            ${allFindings.slice(0, 15).map(f => {
-              const lvl = this.getRiskLevel(f.score);
-              return `
-                <div class="assess-findings-row">
-                  <span>${f.item.name}</span>
-                  <span class="assess-findings-module">${f.module}</span>
-                  <span class="assess-status-pill assess-status-${(f.finding.status || '').toLowerCase().replace(/[^a-z]/g, '')}">${f.finding.status || 'Not Set'}</span>
-                  <span class="risk-badge risk-${lvl.class}">${lvl.label} (${f.score})</span>
-                </div>
-              `;
-            }).join('')}
+            ${allFindings.slice(0, 25).map(f => `
+              <div class="assess-findings-row">
+                <span><strong>${f.item.id}</strong> ${this.esc(f.item.name)}</span>
+                <span class="assess-findings-module">${f.phase.num}. ${f.phase.name}</span>
+                <span class="assess-score-pill score-${f.score}">${f.score} - ${this.getScoreLabel(f.score)}</span>
+                <span class="assess-priority-pill ${f.finding.priority ? 'priority-' + f.finding.priority.toLowerCase() : ''}">${f.finding.priority || 'Not set'}</span>
+              </div>
+            `).join('')}
           </div>
-        ` : '<p style="margin-top: 40px;">No findings have been recorded yet. Return to the assessment to evaluate items.</p>'}
+        ` : '<p style="margin-top:40px;">No scored findings recorded yet.</p>'}
 
         <div class="assess-wizard-actions">
           <button class="btn btn-secondary" onclick="AssessmentApp.goToStep('assess')">Back to Assessment</button>
@@ -1259,325 +1032,235 @@ const AssessmentApp = {
     `;
   },
 
-  // ── Step 5: Report ─────────────────────────────────────────
   renderReport() {
-    const info = this.state.projectInfo;
-    const selectedMods = this.state.selectedModules.map(id => this.modules.find(m => m.id === id)).filter(Boolean);
-    const overallScore = this.getOverallScore();
-    const overallLevel = this.getRiskLevel(overallScore);
+    const info = this.state.siteInfo;
+    const overall = this.getOverallScore();
+    const selectedPhases = this.getSelectedPhases();
+    const maturityLabels = { 1: 'None / Ad hoc', 2: 'Developing', 3: 'Defined', 4: 'Mature' };
 
-    // Collect all actionable findings
-    let allFindings = [];
-    selectedMods.forEach(mod => {
-      const modScore = this.getModuleScore(mod.id);
-      modScore.items.forEach(({ item, score, finding }) => {
-        allFindings.push({ module: mod, item, score, finding, modId: mod.id });
+    let allScoredFindings = [];
+    selectedPhases.forEach(phase => {
+      if (!phase.scored) return;
+      const findings = this.state.findings[phase.id] || {};
+      phase.items.forEach(item => {
+        const f = findings[item.id];
+        if (!f) return;
+        const s = f.score;
+        if (s === null || s === undefined || s === '' || s === 'NA' || s === 'NO') return;
+        allScoredFindings.push({ phase, item, score: parseInt(s, 10), finding: f });
       });
     });
-    const actionableFindings = allFindings.filter(f => f.score > 0).sort((a, b) => b.score - a.score);
 
-    // Count by risk level
-    const riskCounts = { critical: 0, high: 0, medium: 0, low: 0, minimal: 0 };
-    actionableFindings.forEach(f => {
-      const lvl = this.getRiskLevel(f.score);
-      if (riskCounts[lvl.class] !== undefined) riskCounts[lvl.class]++;
-    });
+    const criticalFindings = allScoredFindings.filter(f => f.score <= 1).sort((a, b) => a.score - b.score);
+    const elevatedFindings = allScoredFindings.filter(f => f.score === 2);
+    const foundationItems = allScoredFindings.filter(f => f.finding.priority === 'Foundation' && f.score <= 2).sort((a, b) => a.score - b.score);
+    const disciplineItems = allScoredFindings.filter(f => f.finding.priority === 'Discipline' && f.score <= 2).sort((a, b) => a.score - b.score);
+    const scaleItems = allScoredFindings.filter(f => f.finding.priority === 'Scale' && f.score <= 2).sort((a, b) => a.score - b.score);
+
+    const cultureItems = allScoredFindings.filter(f => {
+      const cat = f.item.category.toLowerCase();
+      return cat.includes('human factors') || cat.includes('visitor') || f.item.name.toLowerCase().includes('challenge') || f.item.name.toLowerCase().includes('badge') || f.item.name.toLowerCase().includes('tailgat') || f.item.name.toLowerCase().includes('door propping');
+    }).filter(f => f.score <= 2);
+
+    const evidenceEntries = this.state.evidenceLog.filter(e => e.time || e.itemRef || e.description);
+    const tailgateEntries = this.state.tailgatingLog.filter(e => e.time || e.door || e.eventType);
 
     return `
       <div class="assess-wizard-section">
         <div class="assess-report-actions no-print">
           <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
           <button class="btn btn-secondary" onclick="AssessmentApp.goToStep('review')">Back to Review</button>
-          <button class="btn btn-outline" onclick="AssessmentApp.showLanding()">Exit to Home</button>
+          <button class="btn btn-outline" onclick="AssessmentApp.showLanding()">Exit</button>
         </div>
 
         <div class="assess-report" id="assessment-report">
-          <!-- Report Header -->
           <div class="assess-report-header">
-            <h1>Physical Security &amp; AI Governance Assessment Report</h1>
+            <h1>Physical Security Assessment Report</h1>
+            <p class="assess-report-subtitle">Reed Group v5 Methodology</p>
             <div class="assess-report-meta">
               <div>
-                <p><strong>Client:</strong> ${this.esc(info.client)}</p>
-                <p><strong>Facility:</strong> ${this.esc(info.facility)}</p>
-                <p><strong>Address:</strong> ${this.esc(info.address || 'Not specified')}</p>
-                <p><strong>Facility Type:</strong> ${this.esc(info.type || 'Not specified')}</p>
+                <strong>Client:</strong> ${this.esc(info.client)}<br>
+                <strong>Facility:</strong> ${this.esc(info.facility)}<br>
+                ${info.address ? `<strong>Address:</strong> ${this.esc(info.address)}<br>` : ''}
+                ${info.contact ? `<strong>Site Contact:</strong> ${this.esc(info.contact)}<br>` : ''}
               </div>
               <div>
-                <p><strong>Assessor:</strong> ${this.esc(info.assessor)}</p>
-                <p><strong>Date:</strong> ${info.date}</p>
-                <p><strong>Modules Assessed:</strong> ${selectedMods.length}</p>
-                <p><strong>Total Items Evaluated:</strong> ${allFindings.length}</p>
+                <strong>Date:</strong> ${this.esc(info.date)}<br>
+                <strong>Assessor:</strong> ${this.esc(info.assessor)}<br>
+                <strong>Program Maturity:</strong> ${this.state.programMaturity} (${maturityLabels[this.state.programMaturity]})<br>
+                <strong>Methodology:</strong> Reed Group PhysSec v5
               </div>
             </div>
           </div>
 
-          <!-- Executive Summary -->
           <div class="assess-report-section">
-            <h2>Executive Summary</h2>
-            <div class="assess-executive-summary">
-              <div class="assess-exec-score">
-                <span class="risk-badge risk-${overallLevel.class}" style="font-size: 20px; padding: 10px 24px;">${overallLevel.label}</span>
-                <p>Overall Risk Score: <strong>${overallScore}</strong> / 25</p>
-              </div>
-              <div class="assess-exec-counts">
-                <div class="assess-count-item">
-                  <span class="assess-count-num risk-text-critical">${riskCounts.critical}</span>
-                  <span>Critical</span>
-                </div>
-                <div class="assess-count-item">
-                  <span class="assess-count-num risk-text-high">${riskCounts.high}</span>
-                  <span>High</span>
-                </div>
-                <div class="assess-count-item">
-                  <span class="assess-count-num risk-text-medium">${riskCounts.medium}</span>
-                  <span>Medium</span>
-                </div>
-                <div class="assess-count-item">
-                  <span class="assess-count-num risk-text-low">${riskCounts.low}</span>
-                  <span>Low</span>
-                </div>
-                <div class="assess-count-item">
-                  <span class="assess-count-num risk-text-minimal">${riskCounts.minimal}</span>
-                  <span>Minimal</span>
-                </div>
-              </div>
-            </div>
-            ${info.scope ? `<p style="margin-top: 20px;"><strong>Assessment Scope:</strong> ${this.esc(info.scope)}</p>` : ''}
-            <div class="assess-exec-narrative" style="margin-top: 24px; line-height: 1.7;">
-              <p>${this.generateNarrative(selectedMods, actionableFindings, riskCounts, overallScore, overallLevel, info)}</p>
-            </div>
+            <h2>1. Remediation Roadmap</h2>
+            <p>Remediation is sequenced by PDPF floor: Foundation first, then Discipline, then Scale. Address foundation gaps before layering discipline and scale improvements.</p>
+            ${foundationItems.length > 0 ? `
+              <h3>Foundation (Address First)</h3>
+              <table class="assess-report-table">
+                <thead><tr><th>Item</th><th>Phase</th><th>Score</th><th>Recommendation</th></tr></thead>
+                <tbody>
+                  ${foundationItems.map(f => `<tr><td>${f.item.id} ${this.esc(f.item.name)}</td><td>${f.phase.num}. ${f.phase.name}</td><td class="score-cell score-${f.score}">${f.score}</td><td>${this.esc(f.finding.recommendation || 'See observation notes')}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            ` : ''}
+            ${disciplineItems.length > 0 ? `
+              <h3>Discipline (Address Second)</h3>
+              <table class="assess-report-table">
+                <thead><tr><th>Item</th><th>Phase</th><th>Score</th><th>Recommendation</th></tr></thead>
+                <tbody>
+                  ${disciplineItems.map(f => `<tr><td>${f.item.id} ${this.esc(f.item.name)}</td><td>${f.phase.num}. ${f.phase.name}</td><td class="score-cell score-${f.score}">${f.score}</td><td>${this.esc(f.finding.recommendation || 'See observation notes')}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            ` : ''}
+            ${scaleItems.length > 0 ? `
+              <h3>Scale (Address Third)</h3>
+              <table class="assess-report-table">
+                <thead><tr><th>Item</th><th>Phase</th><th>Score</th><th>Recommendation</th></tr></thead>
+                <tbody>
+                  ${scaleItems.map(f => `<tr><td>${f.item.id} ${this.esc(f.item.name)}</td><td>${f.phase.num}. ${f.phase.name}</td><td class="score-cell score-${f.score}">${f.score}</td><td>${this.esc(f.finding.recommendation || 'See observation notes')}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            ` : ''}
+            ${foundationItems.length === 0 && disciplineItems.length === 0 && scaleItems.length === 0 ? '<p>No prioritized remediation items. Set priorities during assessment to populate this roadmap.</p>' : ''}
           </div>
 
-          <!-- Methodology -->
-          <div class="assess-report-section">
-            <h2>Assessment Methodology</h2>
-            <p>This assessment was conducted using the Ice Station Zebra Security Assessment Platform, which applies a structured, module-based evaluation methodology. The assessment process consists of four phases:</p>
-            <ol style="margin: 16px 0 16px 20px; line-height: 1.8;">
-              <li><strong>Scoping & Configuration</strong> — Facility details are documented and relevant security domains are selected for evaluation.</li>
-              <li><strong>Systematic Survey</strong> — Each assessment item is evaluated for current compliance status, with risk factors scored across three dimensions.</li>
-              <li><strong>Risk Scoring</strong> — Inherent risk is calculated as Likelihood &times; Impact (scale of 1&ndash;25), then offset by Control Effectiveness to produce a residual risk score.</li>
-              <li><strong>Analysis & Reporting</strong> — Findings are aggregated by module and severity, and prioritized recommendations are generated.</li>
-            </ol>
-            <p><strong>Risk Scoring Formula:</strong> Residual Risk = (Likelihood &times; Impact) &minus; Control Effectiveness Offset</p>
-            <div class="assess-risk-legend" style="margin-top: 12px;">
-              <span class="risk-badge risk-critical">Critical (20-25)</span>
-              <span class="risk-badge risk-high">High (15-19)</span>
-              <span class="risk-badge risk-medium">Medium (9-14)</span>
-              <span class="risk-badge risk-low">Low (4-8)</span>
-              <span class="risk-badge risk-minimal">Minimal (1-3)</span>
-            </div>
-            <p style="margin-top: 16px;">This methodology aligns with ASIS International Physical Security standards, NIST Cybersecurity Framework, and CPTED principles. ${this.state.selectedModules.includes('ai_governance') ? 'The AI Governance module additionally aligns with the NIST AI Risk Management Framework, EU AI Act, and ISO/IEC 42001.' : ''}</p>
-          </div>
-
-          <!-- Risk Heat Map -->
-          <div class="assess-report-section">
-            <h2>Risk Heat Map</h2>
-            <div class="assess-heatmap">
-              <div class="assess-heatmap-ylabel">Impact &rarr;</div>
-              <div class="assess-heatmap-grid">
-                ${this.renderHeatMap(allFindings)}
-              </div>
-              <div class="assess-heatmap-xlabel">Likelihood &rarr;</div>
-            </div>
-          </div>
-
-          <!-- Module Details -->
-          ${selectedMods.map(mod => {
-            const ms = this.getModuleScore(mod.id);
-            const lvl = this.getRiskLevel(ms.avg);
-            return `
-              <div class="assess-report-section">
-                <h2>${mod.name} ${mod.id === 'ai_governance' ? '<span class="assess-module-badge">ISZ Exclusive</span>' : ''}</h2>
-                <div class="assess-module-summary-bar">
-                  <span>Module Risk: <span class="risk-badge risk-${lvl.class}">${ms.avg > 0 ? lvl.label + ' (' + ms.avg + ')' : 'N/A'}</span></span>
-                  <span>Peak Risk: ${ms.max > 0 ? ms.max + '/25' : 'N/A'}</span>
-                </div>
-                <table class="assess-report-table">
-                  <thead>
-                    <tr>
-                      <th>Item</th>
-                      <th>Status</th>
-                      <th>L</th>
-                      <th>I</th>
-                      <th>C</th>
-                      <th>Risk</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${ms.items.map(({ item, score, finding }) => {
-                      const ilvl = this.getRiskLevel(score);
-                      return `
-                        <tr>
-                          <td>${item.name}</td>
-                          <td><span class="assess-status-pill assess-status-${(finding.status || '').toLowerCase().replace(/[^a-z]/g, '')}">${finding.status || '—'}</span></td>
-                          <td>${finding.likelihood || '—'}</td>
-                          <td>${finding.impact || '—'}</td>
-                          <td>${finding.controls || '—'}</td>
-                          <td><span class="risk-badge risk-${ilvl.class}">${score > 0 ? score : '—'}</span></td>
-                        </tr>
-                        ${finding.notes ? `<tr class="assess-notes-row"><td colspan="6"><em>Notes:</em> ${this.esc(finding.notes)}</td></tr>` : ''}
-                        ${(finding.selectedSolutions || []).length > 0 ? `
-                          <tr class="assess-solutions-row"><td colspan="6"><em>Recommended:</em> ${finding.selectedSolutions.map(si => item.solutions[si]).filter(Boolean).join('; ')}</td></tr>
-                        ` : ''}
-                      `;
-                    }).join('')}
-                  </tbody>
-                </table>
-              </div>
-            `;
-          }).join('')}
-
-          <!-- Prioritized Recommendations -->
-          ${actionableFindings.length > 0 ? `
+          ${cultureItems.length > 0 ? `
             <div class="assess-report-section">
-              <h2>Prioritized Recommendations</h2>
-              <p>The following recommendations are ordered by risk score, with the highest-priority items listed first.</p>
-              <ol class="assess-recommendations">
-                ${actionableFindings.filter(f => (f.finding.selectedSolutions || []).length > 0).slice(0, 20).map(f => {
-                  const lvl = this.getRiskLevel(f.score);
-                  const solutions = f.finding.selectedSolutions.map(si => f.item.solutions[si]).filter(Boolean);
-                  return `
-                    <li class="assess-rec-item">
-                      <div class="assess-rec-header">
-                        <strong>${f.item.name}</strong>
-                        <span class="risk-badge risk-${lvl.class}">${lvl.label} (${f.score})</span>
-                      </div>
-                      <span class="assess-rec-module">${f.module.name}</span>
-                      <ul>${solutions.map(s => `<li>${s}</li>`).join('')}</ul>
-                    </li>
-                  `;
-                }).join('')}
-              </ol>
+              <h2>2. Security Culture Findings</h2>
+              <p>Badge compliance, escort behavior, door propping, and challenging strangers are low-cost targets that show early progress.</p>
+              <table class="assess-report-table">
+                <thead><tr><th>Item</th><th>Score</th><th>Observation</th></tr></thead>
+                <tbody>
+                  ${cultureItems.map(f => `<tr><td>${f.item.id} ${this.esc(f.item.name)}</td><td class="score-cell score-${f.score}">${f.score}</td><td>${this.esc(f.finding.notes || '')}</td></tr>`).join('')}
+                </tbody>
+              </table>
             </div>
           ` : ''}
 
-          <!-- Compliance Alignment -->
           <div class="assess-report-section">
-            <h2>Compliance & Standards Alignment</h2>
-            <p>This assessment methodology aligns with the following frameworks and standards:</p>
-            <div class="assess-compliance-grid">
-              <div class="assess-compliance-item">
-                <strong>ASIS Physical Security</strong>
-                <p>ASIS International standards for physical security measures and best practices.</p>
+            <h2>${cultureItems.length > 0 ? '3' : '2'}. Risk Rating and Scores</h2>
+            <div class="assess-report-rating-block">
+              <div class="assess-report-rating-main">
+                <span class="assess-rating-badge rating-${this.getRatingClass(overall.cappedRating)} large">${overall.cappedRating}</span>
+                ${overall.pct !== null ? `<span class="assess-report-pct">${overall.pct}%</span>` : ''}
               </div>
-              <div class="assess-compliance-item">
-                <strong>NIST Cybersecurity Framework</strong>
-                <p>Identify, Protect, Detect, Respond, and Recover functions for cyber-physical security.</p>
-              </div>
-              ${this.state.selectedModules.includes('ai_governance') ? `
-                <div class="assess-compliance-item">
-                  <strong>NIST AI RMF</strong>
-                  <p>NIST AI Risk Management Framework for governing AI system risks.</p>
-                </div>
-                <div class="assess-compliance-item">
-                  <strong>EU AI Act</strong>
-                  <p>European Union Artificial Intelligence Act risk classification and requirements.</p>
-                </div>
-                <div class="assess-compliance-item">
-                  <strong>ISO/IEC 42001</strong>
-                  <p>AI Management System standard for responsible AI governance.</p>
-                </div>
-              ` : ''}
-              <div class="assess-compliance-item">
-                <strong>CPTED</strong>
-                <p>Crime Prevention Through Environmental Design principles for physical security.</p>
-              </div>
+              ${overall.criticalCount > 0 ? `<p class="assess-cap-note">Rating capped at Elevated due to ${overall.criticalCount} critical finding${overall.criticalCount > 1 ? 's' : ''} (items scored 0 or 1).</p>` : ''}
+              ${this.state.programMaturity === 1 ? '<p class="assess-baseline-note">This assessment establishes a baseline. The organization confirmed that a formal physical security program does not yet exist. Low scores reflect that starting point, not neglect. The scored baseline exists so that progress can be measured at each funding milestone and future assessment cycle.</p>' : ''}
             </div>
+
+            <p>Each of the five core assessment phases carries equal weight (20%) in the overall score. Items scored N/A or N/O are excluded. Any individual control scored 0 or 1 is a critical finding and limits the final risk rating to no better than Elevated, regardless of the percentage.</p>
+
+            <table class="assess-report-table">
+              <thead><tr><th>Phase</th><th>Items Scored</th><th>Score</th><th>Critical</th><th>N/O</th></tr></thead>
+              <tbody>
+                ${selectedPhases.filter(p => p.scored).map(phase => {
+                  const score = this.getPhaseScore(phase.id);
+                  if (!score) return '';
+                  return `<tr>
+                    <td>${phase.num}. ${phase.name}${phase.supplemental ? ' (Supplemental)' : ''}</td>
+                    <td>${score.scored} / ${phase.items.length}</td>
+                    <td class="score-cell">${score.pct !== null ? score.pct + '%' : 'N/A'}</td>
+                    <td>${score.criticalCount > 0 ? score.criticalCount : '-'}</td>
+                    <td>${score.noCount > 0 ? score.noCount : '-'}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
           </div>
 
-          <!-- Footer -->
+          <div class="assess-report-section">
+            <h2>${cultureItems.length > 0 ? '4' : '3'}. Findings by Phase</h2>
+            ${selectedPhases.map(phase => {
+              const findings = this.state.findings[phase.id] || {};
+              const phaseFindings = phase.items.map(item => {
+                const f = findings[item.id];
+                return { item, finding: f };
+              }).filter(x => x.finding && (x.finding.score !== null && x.finding.score !== undefined && x.finding.score !== '' || x.finding.status));
+
+              if (phaseFindings.length === 0) return '';
+
+              return `
+                <h3>Phase ${phase.num}: ${phase.name}</h3>
+                <table class="assess-report-table">
+                  <thead><tr><th>Item</th><th>${phase.scored ? 'Score' : 'Status'}</th><th>Observation</th><th>Evidence</th></tr></thead>
+                  <tbody>
+                    ${phaseFindings.map(x => {
+                      const scoreDisplay = phase.scored
+                        ? (x.finding.score === 'NA' ? 'N/A' : x.finding.score === 'NO' ? 'N/O' : x.finding.score)
+                        : (x.finding.status || '-');
+                      const scoreClass = phase.scored && typeof x.finding.score === 'number' ? 'score-' + x.finding.score : '';
+                      return `<tr>
+                        <td>${x.item.id} ${this.esc(x.item.name)}</td>
+                        <td class="score-cell ${scoreClass}">${scoreDisplay}</td>
+                        <td>${this.esc(x.finding.notes || '')}</td>
+                        <td>${this.esc(x.finding.evidenceRef || '-')}</td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              `;
+            }).join('')}
+          </div>
+
+          ${evidenceEntries.length > 0 ? `
+            <div class="assess-report-section">
+              <h2>Evidence Log</h2>
+              <table class="assess-report-table">
+                <thead><tr><th>Evidence #</th><th>Time</th><th>Item Ref</th><th>Location</th><th>Description</th></tr></thead>
+                <tbody>
+                  ${evidenceEntries.map(e => `<tr><td>${e.id}</td><td>${this.esc(e.time)}</td><td>${this.esc(e.itemRef)}</td><td>${this.esc(e.location)}</td><td>${this.esc(e.description)}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+
+          ${tailgateEntries.length > 0 ? `
+            <div class="assess-report-section">
+              <h2>Tailgating Log</h2>
+              <table class="assess-report-table">
+                <thead><tr><th>#</th><th>Time</th><th>Door</th><th>Event</th><th>Notes</th></tr></thead>
+                <tbody>
+                  ${tailgateEntries.map(e => `<tr><td>${e.num}</td><td>${this.esc(e.time)}</td><td>${this.esc(e.door)}</td><td>${this.esc(e.eventType)}</td><td>${this.esc(e.notes)}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+
+          <div class="assess-report-section assess-report-methodology">
+            <h2>Methodology</h2>
+            <p>This assessment followed the Reed Group Physical Security Assessment Methodology v5. The walk follows physical zones and visit phases, not control categories. The assessor moves the way someone probing the site would, from the property line inward.</p>
+            <p>Each control is scored 0 to 4 based on what is in place and working, not what is written. Five core phases carry equal weight (20% each). Items scored N/A or N/O are excluded from both numerator and denominator. Any control scored 0 or 1 is reported as a critical finding and limits the final risk rating to no better than Elevated.</p>
+            <table class="assess-report-table assess-report-scale">
+              <thead><tr><th>Score</th><th>Meaning</th></tr></thead>
+              <tbody>
+                <tr><td>4</td><td>Fully in place, working, exceeds what the risk requires</td></tr>
+                <tr><td>3</td><td>In place and working, minor gaps</td></tr>
+                <tr><td>2</td><td>Partly in place, or not reliably working</td></tr>
+                <tr><td>1</td><td>Minimal, significant gaps</td></tr>
+                <tr><td>0</td><td>Absent or non-functional</td></tr>
+                <tr><td>N/A</td><td>Risk does not exist at this site. Excluded from score</td></tr>
+                <tr><td>N/O</td><td>Applies but could not be verified. Excluded, listed as unverified</td></tr>
+              </tbody>
+            </table>
+            <table class="assess-report-table assess-report-bands">
+              <thead><tr><th>Rating</th><th>Overall Score</th></tr></thead>
+              <tbody>
+                <tr><td>Low</td><td>90% and above</td></tr>
+                <tr><td>Moderate</td><td>75% to 89%</td></tr>
+                <tr><td>Elevated</td><td>50% to 74%</td></tr>
+                <tr><td>Critical</td><td>Below 50%</td></tr>
+              </tbody>
+            </table>
+          </div>
+
           <div class="assess-report-footer">
-            <p><strong>CONFIDENTIAL</strong> — This report was prepared by Ice Station Zebra LLC for the exclusive use of ${this.esc(info.client)}.</p>
-            <p>Generated ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })} &mdash; Ice Station Zebra LLC &mdash; Pittsburgh, PA</p>
-            <p style="margin-top: 10px;"><em>"Security is a process, not a product."</em></p>
+            <p><em>Insight. Structure. Advantage.</em></p>
+            <p>Reed Group Consulting LLC</p>
           </div>
-        </div>
-
-        <div class="assess-report-actions no-print" style="margin-top: 30px;">
-          <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
-          <button class="btn btn-secondary" onclick="AssessmentApp.goToStep('review')">Back to Review</button>
         </div>
       </div>
     `;
-  },
-
-  // ── Narrative Generator ───────────────────────────────────
-  generateNarrative(selectedMods, actionableFindings, riskCounts, overallScore, overallLevel, info) {
-    const totalItems = selectedMods.reduce((sum, m) => sum + m.items.length, 0);
-    const assessedItems = actionableFindings.length;
-    const compliantItems = totalItems - assessedItems;
-    const critHigh = riskCounts.critical + riskCounts.high;
-
-    let posture = '';
-    if (overallScore >= 20) posture = 'The facility exhibits a <strong>critical security posture</strong> requiring immediate executive attention and resource allocation.';
-    else if (overallScore >= 15) posture = 'The facility presents a <strong>high-risk security posture</strong> with significant vulnerabilities that require urgent remediation.';
-    else if (overallScore >= 9) posture = 'The facility maintains a <strong>moderate security posture</strong> with identified gaps that should be addressed through a structured improvement program.';
-    else if (overallScore >= 4) posture = 'The facility demonstrates a <strong>generally sound security posture</strong> with minor vulnerabilities that can be addressed through routine improvements.';
-    else if (overallScore > 0) posture = 'The facility maintains a <strong>strong security posture</strong> with only minimal residual risks identified.';
-    else posture = 'No actionable risk findings were recorded during this assessment.';
-
-    let narrative = `A comprehensive security assessment of <strong>${this.esc(info.facility)}</strong> was conducted on ${info.date} by ${this.esc(info.assessor)}. The assessment evaluated <strong>${totalItems} items</strong> across <strong>${selectedMods.length} security modules</strong>, producing an overall risk score of <strong>${overallScore}/25 (${overallLevel.label})</strong>. ${posture}`;
-
-    if (critHigh > 0) {
-      narrative += ` A total of <strong>${critHigh} finding${critHigh > 1 ? 's' : ''}</strong> were rated Critical or High risk, demanding priority remediation. `;
-    }
-
-    if (riskCounts.medium > 0) {
-      narrative += ` An additional <strong>${riskCounts.medium} medium-risk finding${riskCounts.medium > 1 ? 's' : ''}</strong> were identified for planned corrective action. `;
-    }
-
-    // Identify worst module
-    let worstMod = null;
-    let worstAvg = 0;
-    selectedMods.forEach(mod => {
-      const ms = this.getModuleScore(mod.id);
-      if (ms.avg > worstAvg) { worstAvg = ms.avg; worstMod = mod; }
-    });
-
-    if (worstMod && worstAvg > 0) {
-      const worstLevel = this.getRiskLevel(worstAvg);
-      narrative += `The highest-risk domain is <strong>${worstMod.name}</strong> with an average score of ${worstAvg}/25 (${worstLevel.label}), which should be the primary focus for improvement efforts.`;
-    }
-
-    return narrative;
-  },
-
-  // ── Heat Map Renderer ──────────────────────────────────────
-  renderHeatMap(allFindings) {
-    // 5x5 grid: rows = impact (5 top to 1 bottom), cols = likelihood (1 left to 5 right)
-    const grid = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => []));
-
-    allFindings.forEach(f => {
-      if (f.finding && f.finding.likelihood && f.finding.impact && f.score > 0) {
-        const row = 5 - f.finding.impact; // invert so 5 is top
-        const col = f.finding.likelihood - 1;
-        grid[row][col].push(f);
-      }
-    });
-
-    let html = '';
-    for (let r = 0; r < 5; r++) {
-      for (let c = 0; c < 5; c++) {
-        const impact = 5 - r;
-        const likelihood = c + 1;
-        const cellScore = likelihood * impact;
-        const level = this.getRiskLevel(cellScore);
-        const count = grid[r][c].length;
-        html += `<div class="assess-heatmap-cell risk-bg-${level.class}" title="L:${likelihood} I:${impact} — ${count} item(s)">
-          ${count > 0 ? `<span class="assess-heatmap-count">${count}</span>` : ''}
-        </div>`;
-      }
-    }
-    return html;
-  },
-
-  // ── Utilities ──────────────────────────────────────────────
-  esc(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
   }
 };
-
-// Initialize on page load
-document.addEventListener('DOMContentLoaded', () => AssessmentApp.init());
