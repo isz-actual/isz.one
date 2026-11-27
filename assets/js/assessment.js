@@ -17,7 +17,7 @@ const AssessmentApp = {
     startedAt: null
   },
 
-  STORAGE_KEY: 'isz_assessment_v5',
+  STORAGE_KEY: 'trg_assessment_v5',
 
   phases: [
     {
