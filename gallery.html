@@ -2,11 +2,69 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Gallery - Ice Station Zebra Challenge Coins</title>
-    <meta name="description" content="Gallery of custom challenge coins by Ice Station Zebra for military units, government agencies, organizations, and special projects.">
+    <meta name="description" content="Forty custom challenge coins, pins and chips struck by Ice Station Zebra for lodges, police and fire departments, veterans and events. Browse the work in 3D or as a grid.">
     <link rel="canonical" href="https://isz.one/gallery.html">
     <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+      /* Showroom: forty real pieces on four rings around a turning brass ISZ coin. */
+      .wk{--night:#060a12;--ink:#e9f3fb;--mute:#93a6b8;--ice:#cfeaff;--brass:#e0b25a;--line:rgba(207,234,255,.14);--glass:rgba(12,20,32,.62);--navh:84px}
+      .wk *{box-sizing:border-box;min-width:0}
+      .wk-gut{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+      .wk h1,.wk h2,.wk h3{background:none;-webkit-text-fill-color:currentColor;color:var(--ink);font-family:'Cinzel',Georgia,serif;font-weight:600;letter-spacing:.01em;line-height:1.08;margin:0}
+      .wk-track{position:relative;height:300vh;background:var(--night)}
+      .wk-stage{position:sticky;top:var(--navh);height:calc(100svh - var(--navh));overflow:hidden}
+      #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+      #gl.drag{cursor:grabbing}
+      .wk-hero{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:28px;pointer-events:none}
+      .wk-hero h1{font-size:clamp(38px,6vw,84px);max-width:10ch}
+      .wk-hero h1 span{color:var(--brass);-webkit-text-fill-color:var(--brass)}
+      .wk-hero p{margin:12px 0 0;max-width:36ch;color:var(--mute)}
+      .wk-count{text-align:right;color:var(--mute);font-size:14px;white-space:nowrap}
+      .wk-count b{display:block;font:600 clamp(40px,5vw,64px)/1 'Cinzel',Georgia,serif;color:var(--ice)}
+      .wk-hint{position:absolute;left:50%;top:18px;transform:translateX(-50%);font-size:13px;color:var(--mute);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 14px;white-space:nowrap;pointer-events:none;backdrop-filter:blur(8px);transition:opacity .3s}
+      .wk-tip{position:absolute;z-index:5;pointer-events:none;width:min(260px,70vw);padding:12px 14px;border-radius:12px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;color:var(--ink)}
+      .wk-tip.on{opacity:1;transform:none}
+      .wk-tip .n{font-size:12px;color:var(--brass);font-variant-numeric:tabular-nums}
+      .wk-tip .t{font-weight:600;margin:2px 0 4px;line-height:1.3}
+      .wk-tip .l{font-size:13px;color:var(--mute);line-height:1.45}
+      .wk-loader{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--mute);font-size:14px}
+      .wk-sec{padding-block:clamp(48px,7vw,96px)}
+      .wk-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+      .wk-head h2{font-size:clamp(30px,4vw,48px)}
+      .wk-head p{margin:0;max-width:44ch;color:var(--text-muted)}
+      .wk-filters{display:flex;gap:8px;flex-wrap:wrap}
+      .wk-filters button{font:500 14px 'Libre Franklin',sans-serif;color:var(--text-light);background:transparent;border:1px solid var(--border-color);border-radius:999px;padding:9px 16px;min-height:40px;cursor:pointer}
+      .wk-filters button[aria-pressed=true]{background:var(--accent-gold);color:#16130F;border-color:var(--accent-gold)}
+      .wk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,42vw),1fr));gap:14px}
+      .wk-grid button{all:unset;cursor:pointer;display:block;border-radius:4px;overflow:hidden;background:var(--card-bg);border:1px solid var(--border-color);transition:transform .2s,border-color .2s}
+      .wk-grid button:hover,.wk-grid button:focus-visible{transform:translateY(-3px);border-color:var(--accent-gold)}
+      .wk-grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+      .wk-grid .cap{display:flex;gap:8px;padding:10px 12px 12px;font-size:13px;line-height:1.35;color:var(--text-light)}
+      .wk-grid .cap i{font-style:normal;color:var(--accent-gold);font-variant-numeric:tabular-nums}
+      .wk-more{margin-top:32px;color:var(--text-muted)}
+      .wk-more a{color:var(--accent-gold)}
+      .wk-lb{position:fixed;inset:0;z-index:2000;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:rgba(4,7,12,.94);backdrop-filter:blur(10px);color:var(--ink)}
+      .wk-lb .pic{display:flex;align-items:center;justify-content:center;padding:64px 24px 24px 24px}
+      .wk-lb .pic img{max-width:100%;max-height:78svh;border-radius:6px;opacity:0;transform:translateY(24px) scale(.97);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1)}
+      .wk-lb.show .pic img{opacity:1;transform:none}
+      .wk-lb .txt{display:flex;flex-direction:column;justify-content:center;padding:24px max(5vw,24px) 24px 24px}
+      .wk-lb .no{color:var(--brass);font-variant-numeric:tabular-nums;font-size:14px}
+      .wk-lb h3{margin:8px 0 14px;font-size:clamp(30px,4vw,52px)}
+      .wk-lb h3 span{display:inline-block;opacity:0;transform:translateY(14px);transition:opacity .4s,transform .4s}
+      .wk-lb.show h3 span{opacity:1;transform:none}
+      .wk-lb .desc{color:var(--mute);max-width:40ch;margin:0;opacity:0;transition:opacity .5s .35s}
+      .wk-lb.show .desc{opacity:1}
+      .wk-lb .tag{display:inline-block;margin-top:18px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;width:max-content}
+      .wk-lb .shop{margin-top:14px;color:var(--brass);font-weight:600;width:max-content}
+      .wk-lb .ctl{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+      .wk-lb .ctl button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:18px;cursor:pointer}
+      .wk-lb .ctl button:hover,.wk-lb .ctl button:focus-visible{border-color:var(--ice)}
+      .wk [hidden]{display:none!important}
+      @media(max-width:600px){.wk-hero{flex-direction:column;align-items:flex-start}.wk-count{text-align:left}.wk-hint{white-space:normal;width:max-content;max-width:90vw;text-align:center}.wk-lb{grid-template-columns:minmax(0,1fr);align-content:start;overflow:auto}.wk-lb .pic{padding-bottom:0}.wk-lb .pic img{max-height:46svh}}
+      @media(prefers-reduced-motion:reduce){.wk-lb .pic img,.wk-lb h3 span,.wk-lb .desc,.wk-tip{transition:none}}
+    </style>
 </head>
 <body>
   <nav class="navbar">
@@ -39,77 +97,47 @@
     </div>
   </nav>
 
-  <section class="hero" style="padding: 60px 0;">
-    <div class="container">
-      <h1>Our Challenge Coin Gallery</h1>
-      <p class="hero-description">Precision-crafted coins for military units, government agencies, organizations, and special projects. Each coin represents a unique story and mission.</p>
+<main class="wk">
+  <div class="wk-track" id="top">
+    <div class="wk-stage">
+      <canvas id="gl" aria-label="Forty Ice Station Zebra coins and pins on four rotating rings around a brass ISZ coin"></canvas>
+      <div class="wk-loader" id="loader">Loading the case 0 / 40</div>
+      <div class="wk-hint" id="hint">Hover a piece. Drag a ring to spin it. Click to open.</div>
+      <div class="wk-tip" id="tip"><div class="n"></div><div class="t"></div><div class="l"></div></div>
+      <div class="wk-hero wk-gut" id="hero">
+        <div>
+          <h1>Ice Station <span>Zebra</span></h1>
+          <p>Custom challenge coins, pins and patches, struck to order for lodges, departments and the people who carry them.</p>
+        </div>
+        <div class="wk-count"><b>40</b>pieces from the bench</div>
+      </div>
     </div>
+  </div>
+
+  <section class="wk-sec wk-gut" id="works">
+    <div class="wk-head">
+      <h2>All works</h2>
+      <div class="wk-filters" id="filters"></div>
+    </div>
+    <div class="wk-grid" id="grid"></div>
+    <p class="wk-more">More finished jobs live in the <a href="portfolio/index.html">full portfolio</a>.</p>
   </section>
 
-  <section style="padding: 60px 0;">
-    <div class="container">
-      <div class="gallery-grid">
-        <div class="gallery-item">
-          <img src="portfolio/images/nh-public-safety.jpg" alt="Public Safety Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/higbee-enlisted.jpg" alt="Military Enlisted Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/isz-signature.jpg" alt="ISZ Signature Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/anchor-club.jpg" alt="Anchor Club Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/mayflower-lodge.jpg" alt="Masonic Lodge Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/rochester-lodge.jpg" alt="Lodge Commission Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/motorcycle-circuit.jpg" alt="Motorcycle Circuit Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/nh-district-pin.jpg" alt="District Pin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/nh-square.jpg" alt="Organization Emblem Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/schuyer-veterans.jpg" alt="Veterans Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/switch-doc-six.jpg" alt="Custom Commission Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-        <div class="gallery-item">
-          <img src="portfolio/images/west-gate-academy.jpg" alt="Academy Coin">
-          <a href="portfolio/index.html"><span>View Portfolio</span></a>
-        </div>
-      </div>
-      <div style="text-align: center; margin-top: 60px;">
-        <p style="font-size: 18px; margin-bottom: 30px;">Visit our full portfolio for complete gallery with detailed images.</p>
-        <a href="portfolio/index.html" class="btn btn-primary">View Full Portfolio</a>
-      </div>
-    </div>
-  </section>
+  <div class="wk-lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Piece detail">
+    <div class="pic"><img id="lbImg" alt=""></div>
+    <div class="txt"><div class="no" id="lbNo"></div><h3 id="lbTitle"></h3><p class="desc" id="lbDesc"></p><span class="tag" id="lbTag"></span><a class="shop" id="lbShop" target="_blank" rel="noopener" hidden>View in the shop &rarr;</a></div>
+    <div class="ctl"><button id="lbPrev" aria-label="Previous">&larr;</button><button id="lbNext" aria-label="Next">&rarr;</button><button id="lbClose" aria-label="Close">&#10005;</button></div>
+  </div>
+</main>
 
   <section class="cta-section">
     <div class="container">
-      <h2>Ready to Commission Your Coins?</h2>
-      <p>Start with a quote. We handle everything from design to delivery.</p>
-      <a href="custom-order.html" class="btn btn-primary btn-large">Request a Quote</a>
+      <h2>Have something worth striking?</h2>
+      <p>Lodge anniversaries, department coins, memorials, event pins. Start a custom order or browse what is in stock.</p>
+      <div class="hero-cta" style="justify-content:center;">
+        <a href="custom-order.html" class="btn btn-primary">Start a Custom Order</a>
+        <a href="https://shop.isz.one/" class="btn btn-outline" target="_blank" rel="noopener">Shop In-Stock Pieces</a>
+      </div>
     </div>
   </section>
 
@@ -146,5 +174,202 @@
       </div>
     </div>
   </footer>
+
+<script src="assets/js/three.r128.min.js"></script>
+<script>
+{
+const S='https://shop.isz.one/products/';
+const W=[
+['Ambridge K-9 paw, reverse','Cut-to-shape paw with a thin blue line handshake in polished nickel.','Coin'],
+['Ambridge Police K-9 paw','Department badge set into a blue enamel paw, wolf heads on the claws.','Coin'],
+['John Marshall, framed','Full-color portrait in a cast gold frame, from the Founding Brotherhood set.','Coin',S+'masonic-heritage-series-masonic-heritage'],
+['Square and Compasses, framed','Gold relief Square and Compasses with a Faith, Hope and Charity banner.','Coin'],
+['John Hancock, framed','Portrait at the writing desk in a cast gold frame.','Coin',S+'john-hancock-masonic-heritage-coin'],
+['Benjamin Franklin, framed','Franklin at work, printed in full color inside a gold frame.','Coin',S+'benjamin-franklin-masonic-challenge-coin'],
+['Paul Revere, framed','Revere in his apron, the fourth portrait of the Founding Brotherhood set.','Coin',S+'paul-revere-masonic-coin'],
+['The Ark','Ark, rainbow and dove in full enamel with polished gold rims.','Coin'],
+['Mount Orthodox Lodge','Top hat and gloves on blue enamel. Westfield, Massachusetts.','Coin'],
+['Black cross','Cut-out cross in black enamel and copper with skull, bones, Alpha and Omega.','Coin'],
+['Red cross','Red enamel cross with two knights on one horse at its center.','Coin'],
+['Vincennes Lodge No. 1','Blue enamel Square and Compasses for a lodge established March 13, 1809.','Coin'],
+['Brotherly Love, Relief, Truth','A gold temple raised off a checkered pavement.','Coin'],
+['Winged hourglass','Gold hourglass, wings and scythe on white enamel, compass points at the edges.','Pin'],
+['Acacia and tears','Black enamel field of tears around an acacia sprig and skull.','Pin'],
+['Candy cane','Yellow cane and two red ornaments, cut to shape.','Pin'],
+['Lest We Forget','Red poppy with the Square and Compasses at its heart.','Pin',S+'masonic-poppy-pin'],
+['Doric Lodge 630','White enamel oval in a gold frame with the Square and Compasses.','Pin'],
+['Masonic Santa','Santa in his apron, bell in hand.','Pin',S+'masonic-santa-holiday-pin'],
+['Square and Compasses shield','Police-style shield in antique gold with a blue G.','Pin'],
+['Archangel','Antique silver archangel in high relief inside a starred border.','Coin'],
+['Police Week','Twin lions and a flag over a row of department badges.','Coin'],
+['Ocean Lodge','A coastline cutout beside a carved lodge interior in black nickel.','Coin'],
+['The lodge door','Hinged like a door: checkered floor, wooden panels, emblems inside.','Coin'],
+['Masonic Space','A lodge altar on the lunar surface with Earth on the horizon.','Coin',S+'masonic-space-coin'],
+['Noquochoke Lodge, flag ring','Silver center inside a flag-striped ring. Instituted 1878.','Coin'],
+['Flip-flops','Blue enamel sandals with the Square and Compasses on the strap.','Pin'],
+['Maple leaves','Autumn enamel leaves carrying the Square and Compasses.','Pin'],
+['Bektash Shriners 2025','Cut-out eagle and fez for the 2025 Potentate year.','Pin'],
+['MC 24','Event pins for MC 24 in Attleboro, Massachusetts.','Pin'],
+['Templar and Ladies pair','Two coins in bright gold: a Templar cross and a lighthouse at night.','Coin'],
+['Sacrifice and Family','Service seals on one side, Burlington Lodge on the other.','Coin'],
+['Noquochoke Lodge, Westport','Antique silver with a raised Square and Compasses over a cut-out globe.','Coin'],
+['Cleveland State veterans','A pair struck for veteran services at Cleveland State Community College.','Coin'],
+['Marbled Square and Compasses','Gold filigree over swirled teal and red enamel.','Coin'],
+['Holiday Square and Compasses','Candy cane compasses and a red ornament.','Pin',S+'holiday-square-and-compasses-pin'],
+['International Protective Security','Black and gold, with a seal and rope border on the reverse.','Coin'],
+['Gideon Lodge chip','A printed clay chip for Gideon Lodge, PWH 2025.','Chip'],
+['Pioneer','A covered wagon struck in antique bronze for an AF&AM lodge.','Coin'],
+['22 a Day','Veteran suicide awareness, with the service seals on the reverse.','Coin']
+].map((r,i)=>({i,t:r[0],l:r[1],c:r[2],shop:r[3]||'',src:'assets/images/work/w'+String(i).padStart(2,'0')+'.jpg'}));
+const pad=i=>String(i+1).padStart(2,'0');
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(matchMedia('(pointer: coarse)').matches)$('hint').textContent='Tap a piece to open. Swipe a ring to spin it.';
+
+/* keep the sticky stage below the site navbar */
+const navEl=document.querySelector('.navbar'),wk=document.querySelector('.wk');
+function setNavH(){if(navEl)wk.style.setProperty('--navh',navEl.offsetHeight+'px')}
+setNavH();addEventListener('resize',setNavH);
+
+/* grid + filters */
+let filt='All';
+const cats=['All','Coin','Pin','Chip'];
+$('filters').innerHTML=cats.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c==='All'}">${c==='All'?'All 40':c+'s'}</button>`).join('');
+function drawGrid(){$('grid').innerHTML=W.filter(w=>filt==='All'||w.c===filt).map(w=>`<button type="button" data-i="${w.i}"><img loading="lazy" src="${w.src}" alt=""><div class="cap"><i>${pad(w.i)}</i><span></span></div></button>`).join('');
+  $('grid').querySelectorAll('button').forEach(b=>{const w=W[+b.dataset.i];b.querySelector('span').textContent=w.t;b.querySelector('img').alt=w.t;b.onclick=()=>openLb(w.i)})}
+$('filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.c;$('filters').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawGrid()};
+drawGrid();
+
+/* lightbox */
+let cur=-1,lastFocus=null;
+function openLb(i){cur=(i+W.length)%W.length;const w=W[cur],lb=$('lb');if(lb.hidden)lastFocus=document.activeElement;lb.hidden=false;lb.classList.remove('show');
+  $('lbImg').src=w.src;$('lbImg').alt=w.t;$('lbNo').textContent=pad(cur)+' / 40';
+  const h=$('lbTitle');h.textContent='';w.t.split(' ').forEach((wd,k)=>{const s=document.createElement('span');s.textContent=wd+' ';s.style.transitionDelay=(k*70)+'ms';h.appendChild(s)});
+  $('lbDesc').textContent=w.l;$('lbTag').textContent=w.c;const sh=$('lbShop');sh.hidden=!w.shop;if(w.shop)sh.href=w.shop;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>lb.classList.add('show')));$('lbClose').focus()}
+function closeLb(){$('lb').hidden=true;cur=-1;if(lastFocus)lastFocus.focus()}
+$('lbClose').onclick=closeLb;$('lbPrev').onclick=()=>openLb(cur-1);$('lbNext').onclick=()=>openLb(cur+1);
+$('lb').addEventListener('click',e=>{if(e.target===$('lb')||e.target.classList.contains('pic'))closeLb()});
+addEventListener('keydown',e=>{if(cur<0)return;if(e.key==='Escape')closeLb();if(e.key==='ArrowRight')openLb(cur+1);if(e.key==='ArrowLeft')openLb(cur-1)});
+
+/* three */
+if(!window.THREE){$('loader').textContent='3D view unavailable. Browse all works below.'}else{
+const cv=$('gl'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#060a12');scene.fog=new THREE.Fog('#060a12',12,26);
+const cam=new THREE.PerspectiveCamera(42,1,.1,100);
+
+/* sky dome with aurora */
+const sky=new THREE.Mesh(new THREE.SphereGeometry(40,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:{value:0}},
+ vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 p;uniform float t;void main(){float h=p.y;vec3 c=mix(vec3(.02,.035,.06),vec3(.035,.07,.11),smoothstep(-.2,.5,h));float a=atan(p.z,p.x);float band=sin(a*3.+t*.12)*.08+sin(a*7.-t*.2)*.03+.32;float au=smoothstep(.18,0.,abs(h-band))*(.55+.45*sin(a*11.+t*.3));c+=vec3(.12,.7,.6)*au*.35*smoothstep(-.1,.3,h);c+=vec3(.25,.2,.6)*au*.12*smoothstep(.3,.6,h);gl_FragColor=vec4(c,1.);}'}));
+scene.add(sky);
+
+/* ground ripples */
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0}},
+ vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec2 v;uniform float t;void main(){float d=length(v);float r=fract(d*.32-t*.08);float ring=smoothstep(.04,0.,abs(r-.5))*smoothstep(13.,2.,d);float glow=smoothstep(6.,0.,d)*.18;gl_FragColor=vec4(vec3(.35,.75,1.),ring*.22+glow*.5);}'}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-2.9;scene.add(ground);
+
+/* snow */
+const SN=700,sg=new THREE.BufferGeometry(),sp=new Float32Array(SN*3);
+for(let i=0;i<SN;i++){sp[i*3]=(Math.random()-.5)*26;sp[i*3+1]=Math.random()*14-4;sp[i*3+2]=(Math.random()-.5)*26}
+sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+const snow=new THREE.Points(sg,new THREE.PointsMaterial({color:'#cfeaff',size:.045,transparent:true,opacity:.55,depthWrite:false}));scene.add(snow);
+
+/* env for metal */
+const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene();
+const eg=new THREE.SphereGeometry(10,32,16),ec=[];const pos=eg.attributes.position;
+for(let i=0;i<pos.count;i++){const y=pos.getY(i)/10;const c=new THREE.Color().setHSL(.56,.5,.08+Math.max(0,y)*.55);ec.push(c.r,c.g,c.b)}
+eg.setAttribute('color',new THREE.Float32BufferAttribute(ec,3));es.add(new THREE.Mesh(eg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+[[5,4,3,'#fff4dc',3],[-6,2,-2,'#9fe9ff',2.5],[0,-5,5,'#ffd58a',1.6]].forEach(([x,y,z,c,s])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(s,s,.2),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)});
+const env=pm.fromScene(es,.02).texture;
+
+/* center coin: struck ISZ emblem */
+function faceTex(emb){const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d'),m=512;
+ const rg=g.createRadialGradient(m,m,40,m,m,512);rg.addColorStop(0,'#f6dc9a');rg.addColorStop(.7,'#d8a64e');rg.addColorStop(1,'#8a6224');g.fillStyle=rg;g.fillRect(0,0,1024,1024);
+ g.strokeStyle='#6b4a18';g.lineWidth=10;[480,372].forEach(r=>{g.beginPath();g.arc(m,m,r,0,7);g.stroke()});
+ g.fillStyle='#5a3d12';g.font='600 54px Cinzel,Georgia,serif';g.textAlign='center';g.textBaseline='middle';
+ const txt='ICE STATION ZEBRA • STRUCK TO ORDER • ';const step=(Math.PI*2)/txt.length;
+ for(let i=0;i<txt.length;i++){g.save();g.translate(m,m);g.rotate(i*step-Math.PI/2);g.translate(0,-426);g.fillText(txt[i],0,0);g.restore()}
+ if(emb){const s=640;g.drawImage(emb,m-s/2,m-s/2,s,s)}
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+const coinG=new THREE.Group();scene.add(coinG);
+const gold={metalness:1,roughness:.32,envMap:env,envMapIntensity:1.25};
+let coin;
+function buildCoin(emb){const ft=faceTex(emb);const side=new THREE.MeshStandardMaterial({...gold,color:'#c9973f',roughness:.45});const face=new THREE.MeshStandardMaterial({...gold,map:ft,bumpMap:ft,bumpScale:.015});
+ coin=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,.16,128),[side,face,face]);coin.rotation.x=Math.PI/2;const tilt=new THREE.Group();tilt.rotation.x=-.45;tilt.add(coin);coinG.add(tilt)}
+const emb=new Image();
+const fontReady=document.fonts&&document.fonts.load?document.fonts.load('600 54px Cinzel').catch(()=>{}):Promise.resolve();
+const embReady=new Promise(r=>{emb.onload=()=>r(emb);emb.onerror=()=>r(null)});emb.src='assets/images/isz-emblem-brass.png';
+Promise.all([fontReady,embReady]).then(([,e])=>buildCoin(e));
+scene.add(new THREE.AmbientLight('#8fb3d9',.35));
+const key=new THREE.DirectionalLight('#ffe7bd',1.1);key.position.set(4,6,5);scene.add(key);
+const rim=new THREE.DirectionalLight('#6fe6ff',.9);rim.position.set(-5,2,-4);scene.add(rim);
+
+/* rings */
+const N=4,PER=10,RAD=3.45,Y=[1.7,.57,-.57,-1.7],rings=[],fronts=[];
+const loader=new THREE.TextureLoader();let loaded=0;
+const backMat=new THREE.MeshBasicMaterial({color:'#010204'});
+const cardG=new THREE.PlaneGeometry(1,1),edgeG=new THREE.PlaneGeometry(1.06,1.06);
+for(let k=0;k<N;k++){const g=new THREE.Group();scene.add(g);const ring={g,dir:k%2?-1:1,vel:0,f:1,cards:[]};rings.push(ring);
+ for(let j=0;j<PER;j++){const w=W[j*N+k],a=j/PER*Math.PI*2+(k%2)*Math.PI/PER;
+  const o=new THREE.Object3D();o.position.set(Math.cos(a)*RAD,Y[k],Math.sin(a)*RAD);g.add(o);o.lookAt(Math.cos(a)*RAD*2,Y[k],Math.sin(a)*RAD*2);o.rotateX(-.55);
+  const mat=new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:0});
+  const tex=loader.load(w.src,()=>{loaded++;$('loader').textContent='Loading the case '+loaded+' / 40';if(loaded===W.length)$('loader').hidden=true});tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;mat.map=tex;
+  const front=new THREE.Mesh(cardG,mat);front.userData={w,ring,born:performance.now()/1000+k*.25+j*.06};o.add(front);fronts.push(front);
+  const edge=new THREE.Mesh(edgeG,new THREE.MeshBasicMaterial({color:'#cfeaff',transparent:true,opacity:0}));edge.position.z=-.004;o.add(edge);front.userData.edge=edge;
+  const back=new THREE.Mesh(cardG,backMat);back.rotation.y=Math.PI;back.position.z=-.008;o.add(back);ring.cards.push(front)}}
+
+/* sizing */
+let VW=1,VH=1,fit=1,lift=0;
+function size(){VW=cv.clientWidth;VH=cv.clientHeight;R.setSize(VW,VH,false);cam.aspect=VW/VH;const port=cam.aspect<1;cam.fov=port?58:42;cam.updateProjectionMatrix();fit=port?Math.max(1,.8/cam.aspect):Math.max(1,1.45/cam.aspect);lift=port?-1.1:0;scene.fog.near=12*fit;scene.fog.far=26*fit}
+new ResizeObserver(size).observe(cv);size();
+
+/* scroll progress */
+const track=document.querySelector('.wk-track');let prog=0,progS=0;
+function onScroll(){const r=track.getBoundingClientRect();prog=Math.min(1,Math.max(0,-r.top/Math.max(1,r.height-innerHeight)))}
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+/* pointer */
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2(9,9);let hover=null,drag=null,moved=0,par={x:0,y:0};
+const tip=$('tip');
+function setMP(e){const b=cv.getBoundingClientRect();mp.x=(e.clientX-b.left)/b.width*2-1;mp.y=-(e.clientY-b.top)/b.height*2+1;par.x=mp.x;par.y=mp.y;return b}
+function pick(){ray.setFromCamera(mp,cam);const h=ray.intersectObjects(fronts,false)[0];return h&&h.object.material.opacity>.5?h.object:null}
+cv.addEventListener('pointermove',e=>{const b=setMP(e);
+ if(drag){const dx=e.clientX-drag.x;moved+=Math.abs(dx)+Math.abs(e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;drag.ring.vel=dx*.006;drag.ring.g.rotation.y+=dx*.006;return}
+ const h=pick();if(h!==hover){hover=h;$('hint').style.opacity=0}
+ if(hover){const w=hover.userData.w;tip.querySelector('.n').textContent=pad(w.i)+' / '+w.c;tip.querySelector('.t').textContent=w.t;tip.querySelector('.l').textContent=w.l;
+  const x=Math.min(e.clientX-b.left+18,b.width-tip.offsetWidth-12),y=Math.min(e.clientY-b.top+18,b.height-tip.offsetHeight-12);tip.style.left=x+'px';tip.style.top=y+'px';tip.classList.add('on');cv.style.cursor='pointer'}
+ else{tip.classList.remove('on');cv.style.cursor=''}});
+cv.addEventListener('pointerleave',()=>{if(!drag){hover=null;tip.classList.remove('on')}});
+cv.addEventListener('pointerdown',e=>{setMP(e);const h=pick();moved=0;if(h){drag={ring:h.userData.ring,x:e.clientX,y:e.clientY,card:h};drag.ring.vel=0;cv.classList.add('drag')}});
+addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;cv.classList.remove('drag');if(moved<6&&d.card)openLb(d.card.userData.w.i)});
+addEventListener('pointercancel',()=>{drag=null;cv.classList.remove('drag')});
+
+/* loop */
+const clock=new THREE.Clock();let T=0,visible=true;
+new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(cv);
+const tmp=new THREE.Color();
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(!visible)return;T+=dt;const now=performance.now()/1000;
+ progS+=(prog-progS)*Math.min(1,dt*5);
+ const phi=.5+progS*.88,rad=(11.6-progS*3.2)*fit,th=.35+(RM?0:Math.sin(T*.05)*.15)+par.x*.08;
+ cam.position.set(rad*Math.sin(phi)*Math.sin(th),rad*Math.cos(phi)+par.y*.3,rad*Math.sin(phi)*Math.cos(th));cam.lookAt(0,-1.55+1.4*progS+lift*(1-progS),0);
+ $('hero').style.opacity=String(1-progS*1.4);
+ const hr=hover?hover.userData.ring:null;
+ rings.forEach(r=>{const target=hr===r?.04:1;r.f+=(target-r.f)*Math.min(1,dt*6);
+  if(!(drag&&drag.ring===r)){r.g.rotation.y+=(RM?0:r.dir*.09*r.f)*dt+r.vel*dt*60;r.vel*=Math.pow(.04,dt)}
+  r.cards.forEach(c=>{const m=c.material,age=now-c.userData.born;const intro=RM?1:Math.min(1,Math.max(0,age/.9));
+   m.opacity=m.map&&m.map.image?intro:0;const s=.6+.4*(1-Math.pow(1-intro,3));c.parent.scale.setScalar(s);
+   const dim=hr&&hr!==r?.32:(c===hover?1.15:1);tmp.setScalar(Math.min(1,dim));m.color.lerp(tmp,Math.min(1,dt*8));
+   const e=c.userData.edge.material;e.opacity+=((c===hover?.9:0)-e.opacity)*Math.min(1,dt*10)})});
+ if(coin){coinG.rotation.y+=(RM?0:.35)*dt;coinG.position.y=RM?0:Math.sin(T*.8)*.06}
+ sky.material.uniforms.t.value=T;ground.material.uniforms.t.value=T;
+ if(!RM){const a=sg.attributes.position.array;for(let i=0;i<SN;i++){a[i*3+1]-=dt*.35;a[i*3]+=Math.sin(T+i)*dt*.05;if(a[i*3+1]<-4)a[i*3+1]=10}sg.attributes.position.needsUpdate=true}
+ R.render(scene,cam)}
+frame();
+}
+}
+</script>
 </body>
 </html>
