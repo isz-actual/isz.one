@@ -1,0 +1,38 @@
+name: Refresh What's New strip
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'   # every 6 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: whats-new
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch latest shop drop and Dispatch issue
+        env:
+          BEEHIIV_API_KEY: ${{ secrets.BEEHIIV_API_KEY }}
+          BEEHIIV_RSS_URL: ${{ vars.BEEHIIV_RSS_URL }}
+        run: node .github/scripts/update-whats-new.mjs
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- assets/data/whats-new.json; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git config user.name "isz-whats-new-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/data/whats-new.json
+          git commit -m "Refresh What's New strip"
+          git push
