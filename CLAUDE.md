@@ -23,7 +23,7 @@ isz.one/
 
 - **HTML5** - Semantic markup, no templating engine
 - **CSS3** - Custom properties, Grid, Flexbox, animations, responsive design
-- **No JavaScript** - Entirely static, no JS anywhere
+- **Minimal JavaScript** - Static pages. `assets/js/` holds three.js (gallery showroom), `hero-motion.js` (homepage particle field) and `whats-new.js` (homepage strip). Pages must work with JS off.
 - **No build system** - No package.json, bundler, or compilation step
 - **No backend** - Static files only; forms use Google Forms externally
 
@@ -105,6 +105,10 @@ Each HTML page follows this structure:
 | How It Works | `process.html`    | Ordering process & specs     |
 | About        | `about.html`      | Company & founder details    |
 | Custom Order | `custom-order.html` | Order form (CTA-styled link) |
+
+## What's New strip
+
+`index.html` shows the newest Shopify product and newest ISZ Dispatch issue, read from `assets/data/whats-new.json`. The `whats-new` GitHub Action refreshes that file every 6 hours (`.github/scripts/update-whats-new.mjs`). Shopify needs no setup. The Dispatch item needs a `BEEHIIV_API_KEY` repo secret or a `BEEHIIV_RSS_URL` repo variable, otherwise the last saved issue stays. If the file fails to load, static links in the HTML remain.
 
 ## External Services
 
