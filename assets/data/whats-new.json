@@ -1,0 +1,23 @@
+{
+  "updated": "2026-12-11T15:45:00Z",
+  "items": [
+    {
+      "type": "product",
+      "kicker": "New in the shop",
+      "title": "The Krampus Ledger: Printable Escape Room for Adults",
+      "url": "https://shop.isz.one/products/the-krampus-ledger-printable-escape-room-for-adults",
+      "image": "https://cdn.shopify.com/s/files/1/0677/1156/6105/files/il_1080xN.8876333078_6y17.jpg?v=1796485245&width=160",
+      "date": "2026-12-05T10:41:54-05:00",
+      "meta": "$14.99"
+    },
+    {
+      "type": "newsletter",
+      "kicker": "Latest Dispatch",
+      "title": "Order by Dec. 16 for Christmas",
+      "url": "https://isz-collectibles.beehiiv.com/p/order-by-dec-16-for-christmas",
+      "image": null,
+      "date": "2026-12-09T14:00:00Z",
+      "meta": "ISZ Dispatch"
+    }
+  ]
+}
